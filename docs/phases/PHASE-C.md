@@ -8,6 +8,8 @@ Implementation: a transform function applied at build time (output in `camptopo-
 - [ ] **Patch mechanism**: transform API and `c2c:season`-style metadata to select layers; test with `setStyle` diffing (see the Phase A task).
 - [ ] **Bike**: colour paths and tracks by `mtb_scale` (already in OFM tiles), grey out `bicycle=no`, casing for designated bike paths. More data (`mtb:scale:uphill`, `imba`, `smoothness`, `tracktype`, MTB routes) needs [Phase B](./PHASE-B.md).
 - [ ] **Winter**: thin grey paths; slope classes ≥ 30° computed client-side from the DEM; ski-touring context; pistes and lifts (OpenSkiMap or the Phase B `piste` layer).
+- [ ] #7 **Winter landcover**: keep forests (avalanche terrain context) but hide scree and bare rock under snow: filter `landcover` on `subclass` (`scree`, `bare_rock` are distinct in OFM tiles). Exploration: what to do with glaciers/rock in ski-touring season.
+- [ ] **Slope classes from the DEM**: see the slope exploration in [Phase A](./PHASE-A.md#explorations) (shared mechanism, ≥ 30° here).
 - [ ] Layer ids stay identical across modes, so the integrator can insert its layers before a known id in every style.
 
 ## Acceptance

@@ -27,23 +27,32 @@ Other items, all done: sprite (8 CC0 icons, Temaki/Maki, built with spreet 1x/2x
 
 ## Tasks (to become issues)
 **Style**
-- [ ] **Cliffs**: grey line + `▼` glyph ticks along the line from z14 (`symbol-placement: line`, `text-field: "▼"`, spacing 12–20 px; U+25BC is in OFM's `Noto Sans Regular` range 9472–9727), as in routenbuch; tune at Dolomites z15. Alternative: `line-pattern` with OMT `cliff`/`cliff2`.
+- [ ] #8 **Cliffs**: grey line + `▼` glyph ticks along the line from z14 (`symbol-placement: line`, `text-field: "▼"`, spacing 12–20 px; U+25BC is in OFM's `Noto Sans Regular` range 9472–9727), as in routenbuch; tune at Dolomites z15. Alternative: `line-pattern` with OMT `cliff`/`cliff2`.
 - [ ] **Scree/rock patterns** from z13 (OMT recipes).
-- [ ] **Tunnels** are drawn as surface roads (the Mont-Blanc tunnel crosses the glacier as a bright trunk road; stock Liberty does the same): faded dashed look for `tunnel_*` road layers (`line-opacity` ≈ 0.4, dashed casing).
-- [ ] **Sprite**: extend or replace the Temaki/Maki icons with the OMT icons (`alpinehut`, `wilderness_hut`, `saddle`, `shelter`, `spring`, `viewpoint`, `cliff`/`cliff2`; OSM Carto, CC0). Do not adopt OMT fonts (Open Sans, 404 on OFM) or its legacy-syntax layers.
+- [ ] #9 **Tunnels** are drawn as surface roads (the Mont-Blanc tunnel crosses the glacier as a bright trunk road; stock Liberty does the same): faded dashed look for `tunnel_*` road layers (`line-opacity` ≈ 0.4, dashed casing).
+- [ ] #3 **Sprite**: extend or replace the Temaki/Maki icons with the OMT icons (`alpinehut`, `wilderness_hut`, `saddle`, `shelter`, `spring`, `viewpoint`, `cliff`/`cliff2`; OSM Carto, CC0). Do not adopt OMT fonts (Open Sans, 404 on OFM) or its legacy-syntax layers.
 - [ ] **Glacier dashed outline and cable-car dash** recipes from the OMT style.
-- [ ] **Visual tuning pass in Maputnik**: hillshade strength, contour colours, label sizes z12–14, place-label demotion. Compare with `camptopo-tools compare`.
-- [ ] **`name:fr` capitalisation**: OSM often has "aiguille du Midi" in lower case. Prefer `name` when it equals `name:fr` case-insensitively, or capitalise client-side.
+- [ ] #11 **Visual tuning pass in Maputnik**: hillshade strength, contour colours, label sizes z12–14, place-label demotion. Compare with `camptopo-tools compare`.
+- [ ] #10 **`name:fr` capitalisation**: OSM often has "aiguille du Midi" in lower case. Prefer `name` when it equals `name:fr` case-insensitively, or capitalise client-side.
 
 **App / demo**
-- [ ] **Slopes outside France**: the IGN slope layer is France only. Global alternative: `color-relief` or a custom shader from the DEM.
-- [ ] **DEM `maxzoom: 13` with `sparse: true`** (high resolution where it exists, e.g. Alps): keep only if visibly better and contours stay smooth; compare request counts.
+- [ ] #5 **Slopes outside France**: the IGN slope layer is France only. Global alternative: `color-relief` or a custom shader from the DEM.
+- [ ] #12 **DEM `maxzoom: 13` with `sparse: true`** (high resolution where it exists, e.g. Alps): keep only if visibly better and contours stay smooth; compare request counts.
 - [ ] **Overpass lookup on tap** (optional): full tags (`node(<id>);out tags;`), wikidata/wikipedia links, cached client-side.
 - [ ] **c2c marker precedence**: wire the `isC2cMarkerAt` stub to the real marker layer (in c2c_ui).
-- [ ] **Exercise `setStyle(url, { diff: true, transformStyle })`** with a mode patch driven by `c2c:season`; app layers must survive.
+- [ ] #14 **Exercise `setStyle(url, { diff: true, transformStyle })`** with a mode patch driven by `c2c:season`; app layers must survive.
 - [ ] **State in the URL hash**: language and relief mode are not stored.
-- [ ] **Self-hosting fallback test**: point `TILE_URL` to a `pmtiles://` or own TileJSON.
-- [ ] **Performance**: measure first paint of a z13 Alps view on a 4G throttle profile (target < 2 s) and tiles per typical session (3 sessions) with average tile size. These feed the self-hosting cost estimate.
+- [ ] #15 **Self-hosting fallback test**: point `TILE_URL` to a `pmtiles://` or own TileJSON.
+- [ ] #13 **Performance**: measure first paint of a z13 Alps view on a 4G throttle profile (target < 2 s) and tiles per typical session (3 sessions) with average tile size. These feed the self-hosting cost estimate.
+
+## Explorations
+Open design questions: time-boxed, each ends with a written decision (in the issue, then in these docs). Several depend on the first two ([GOALS.md](../GOALS.md#open-questions)).
+- [ ] #1 **Style foundation**: compare (1) the current Liberty patch script, (2) a style authored and assembled by us (modules per feature family, generated JSON, Maputnik for tuning), (3) starting from the cartes.app `outdoors` style (AGPL-3.0 and tied to their custom tiles: `leaf_type`, `mz`). Criteria: freedom (landcover, POI ladder, forests), upgrade path from Liberty/OFM changes, licence, patchability for Phases C and D, effort. Outcome may change `build-style.mjs` fundamentally, so do this before the visual tuning pass.
+- [ ] #2 **Tiles strategy**: OFM only vs OFM + overlay vs own build; what cartes.app gets from its own tiles (POI `mz`, `leaf_type`, POIs from z9, MLT). Feeds [Phase B](./PHASE-B.md).
+- [ ] #3 **POI icon set and zoom ladder**: review cartes.app (313 icons, `outdoors` ladder one zoom earlier), Mapbox Outdoors (background-shaped coloured icons for mobile legibility) and OMT icons; decide the set, shape and per-class minzoom ladder (huts and refuges first). Emulating a ladder in the style (zoom `step` on opacity) is possible but cannot bring OFM POIs below z14.
+- [ ] #4 **Summit symbol**: a plain triangle (as OSM standard and cartes.app) vs the current mountain pictogram (`mountain`/`volcano`): legibility at z9–13, label collision, colour by prominence/rank, consistency with the c2c summit marker.
+- [ ] #5 **Slope layer from the Mapterhorn DEM** (client-side, works worldwide; also replaces the France-only IGN raster): render slope classes with a custom protocol like `maplibre-contour` does for contours (decode DEM tiles → slope → raster tile) or a custom layer. First use: **≥ 70° as a poor man's cliff** for the hiking style (OSM cliffs are sparse); later ≥ 30° for the winter style ([Phase C](./PHASE-C.md)). Check the DEM resolution (maxzoom 12, higher where available) against real cliff widths, and the look combined with hillshade.
+- [ ] #6 **Forests with tree type** (needle/broadleaf icons or pattern, as in cartes.app `Wood symbols`): needs `leaf_type` on `landcover`, which OFM tiles do not have (see the tiles strategy).
 
 ## Reference views
 Hash format `zoom/lat/lng`. Check each at the indicated zoom, z-2 and z+2. Defined in `camptopo-demo/config.js` and `scripts/verify.mjs`.

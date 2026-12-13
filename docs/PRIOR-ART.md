@@ -41,11 +41,29 @@ Its real contribution is **the low-zoom data that OFM lacks** (paths z10–12, P
 7. **DEM `maxzoom: 16`** in its demo vs our 12 (with a z13 `sparse` test, [Phase A](./phases/PHASE-A.md#tasks-to-become-issues)).
 8. **Licence trap**: its trail-shield sprite generator (`tools/waymarked-sprite`) is GPL-3.0. Don't copy it; the rest is MIT.
 
+## cartes.app
+[cartes.app](https://cartes.app) ([codeberg.org/cartes/web](https://codeberg.org/cartes/web), **AGPL-3.0**; reviewed at `5717e74`, 2026-12-12). A general French web map app whose `outdoors` style has the most complete mountain/outdoor POI rendering we know of at low zoom.
+
+**Tiles: it does not use OpenFreeMap.** It builds its own planet tiles with Tilemaker and a modified OpenMapTiles Lua profile (`process-openmaptiles.lua`, in their server repo), stored as PMTiles and served as zxy tiles in **MLT** encoding by `pmtiles serve` (`base.ts`: "We're not really using openmaptiles anymore, but a modified version of it"). Other sources: `h3-landcover` (z≤9), bathymetry, MODIS fires. Max zoom 14 ("Tilemaker won't create tiles at more than z14").
+
+Why it looks better at low zoom (all from the custom tiles, so **not reproducible on OFM alone**):
+- POIs carry a per-feature minimum zoom attribute (`mz`), and the style shows them with a `step` on zoom (`poiOpacity()`), since MapLibre has no data-driven `minzoom`. The `outdoors` variant simply shifts the whole ladder one zoom earlier (huts, refuges, viewpoints… from z9–13). In OFM tiles the whole `poi` layer starts at z14.
+- `landcover` has a `leaf_type` attribute (needleleaved / broadleaved) used for forest colour, a 0.2-opacity **tree-type fill pattern** (`Wood symbols`) and individual-tree circles. OFM `landcover` only has `class`/`subclass` (checked on live tiles).
+
+Reusable ideas (not code):
+- **Icon set**: 313 SVGs in `public/icons` (custom Inkscape drawings, Maki, Temaki, OSMAnd), loaded into the map at runtime (`addMapIcons`), not as a sprite; icon name = `cartesapp-<subclass>` then `<class>`. Includes `refuge-montagne`, `shelter`, `climbing(_adventure)`, `cave_entrance`, `viewpoint`, `needleleaved`, `tree`. Mixed licences: check each icon before reuse.
+- The POI zoom ladder (`base.ts`, `poiOpacity`), the outdoors colour map (`colorMapOutdoors`: wood `hsl(130,90%,40%)`, needle `hsl(130,90%,25%)`, rock `hsl(45,20%,90%)`, glacier/snow `hsl(180,100%,95%)`), the nameExpression language fallback.
+- Their `nature` style is a fork of MapTiler topo-v2 on MapTiler tiles: not usable.
+- Discussions: [#1239 outdoor rendering](https://codeberg.org/cartes/web/issues/1239), [#1183 contributing on tiles and styles](https://codeberg.org/cartes/web/issues/1183), [#1122 icons](https://codeberg.org/cartes/web/issues/1122).
+
+**Licence**: AGPL-3.0 means copying code or a derived style into this repo (or serving it) carries AGPL obligations. Treat it as a design reference; ask the authors if we want to reuse the style or icons.
+
 ## Other styles reviewed (2026-12-13)
 | Project | Base / tiles | Useful for us | Limits |
 |---|---|---|---|
 | **OSM OpenMapTiles style** ([openmaptiles/style](https://github.com/openmaptiles/openmaptiles/tree/master/style)) | OMT schema, any OMT tiles (e.g. OFM) | Draws much of our list: rock fill, cable car + dash (z13), peak labels with `ele`, paths from z12. **Icon set** with `alpinehut`, `wilderness_hut`, `saddle`, `shelter`, `spring`, `viewpoint`, `cliff`/`cliff2` patterns (OSM Carto, CC0) | ~257 layers (Liberty ~110); source split per layer, must be built (`make build-style`). Design CC BY 4.0, code BSD-3 |
 | **routenbuch-maps** [`styles/outdoor.json`](https://gitlab.com/routenbuch/routenbuch-maps/-/blob/main/styles/outdoor.json) (BSD-3, last commit 2025-12) | OFM planet + Mapterhorn; own sprite/glyphs on `maps.ig-klettern.org` | **Cliffs**: `outdoor-cliff-line` (grey `#666`, 1→3 px z12–18) + `outdoor-cliff-ticks` (`▼` glyphs along the line from z14, no sprite) + labels along the line. Rock `hsl(30,10%,82%)` @0.6; glacier fill fading 1→0.5 at z0–8; italic ridge names. Directional/panoramic viewpoint, cave and shelter icons | `name:de` hardcoded; no aerialway layer; keeps the `ne2_shaded` raster |
+| **Mapbox Outdoors** ([mapbox.com/maps/outdoors](https://www.mapbox.com/maps/outdoors), style `outdoors-v12`) | Proprietary Mapbox tiles (curated elevation, landcover, OSM trails/pistes/rocks/peaks) | Design reference for a polished outdoor look: soft contrasting palette, vivid hillshade, contours, trails/paths/tracks/pistes styled per type, rocks and peaks, active-use POIs (campsites, water, toilets) with **background-shaped, strongly coloured icons** readable on mobile, hierarchical place labels | Proprietary style and tiles, token required: not reusable. Study screenshots only |
 | **OpenGIS Outdoors** ([OpenGIS/outdoors](https://github.com/OpenGIS/outdoors)) | `opengis/basemap` (OMT OSM style on OFM) + 4 overlays from `tile.ogis.app` (POIs z12–16, routes z8–14, paths z9–13, contours z1–15) + Mapterhorn + Esri imagery | Best reference for the satellite style ([Phase D](./phases/PHASE-D.md)): documented render stack (`docs/10.render-stack.md`), calibrated satellite blend (`docs/11.ground-raster.md`), reference views (Helvellyn z12, Dolomites z13, Matterhorn z13) | **No licence** on `outdoors` or `basemap` (all rights reserved): learn, don't copy, unless the author adds one (ask). Depends on third-party hosting (`tile.ogis.app`, `ogis.org`) and Esri imagery. Generated style on OMT OSM layer ids, so it doesn't apply to a Liberty fork as-is |
 
 ### OpenMapTiles style vs Liberty (measured)
@@ -66,6 +84,8 @@ Switching would mean rewriting ~70% of `camptopo-styles/base/build-style.mjs` (h
 - outdoor-tiles (MIT; hillshade paint, `addContours()` and `poiPopupContent()` in `demo/demo.js`, Planetiler schemas): <https://github.com/dobrovolsky/outdoor-tiles>
 - routenbuch-maps outdoor style (BSD-3; cliff ticks, rock/glacier paint): <https://gitlab.com/routenbuch/routenbuch-maps/-/blob/main/styles/outdoor.json>
 - OpenGIS Outdoors (**no licence**; satellite blend reference): <https://github.com/OpenGIS/outdoors>
+- cartes.app (AGPL-3.0): <https://codeberg.org/cartes/web> (`app/styles/base.ts`, `public/icons`)
+- Mapbox Outdoors: <https://www.mapbox.com/maps/outdoors>
 - OpenFreeMap: <https://openfreemap.org/quick_start/> · ToS <https://openfreemap.org/tos/> · styles <https://github.com/hyperknot/openfreemap-styles>
 - OpenMapTiles schema: <https://openmaptiles.org/schema/> (layers `mountain_peak`, `landcover`, `transportation`, `poi`)
 - Mapterhorn: <https://mapterhorn.com/data-access/> (TileJSON `https://tiles.mapterhorn.com/tilejson.json`, terrarium, 512 px)
@@ -73,4 +93,4 @@ Switching would mean rewriting ~70% of `camptopo-styles/base/build-style.mjs` (h
 - Maputnik: <https://maputnik.github.io/editor> (`?style=<url of our json>`)
 - spreet (sprite builder): <https://github.com/flother/spreet>
 - gpx.studio Liberty Topo: <https://github.com/gpxstudio/styles/blob/main/liberty-topo.json> (MIT + CC BY 4.0 design); app wiring in `gpx.studio/website/src/lib/components/map/style.ts` (anchor layers, overlays) and `src/lib/data/layers.ts` (`mapterhornHillshade` overlay, `terrainSources`); its `poi_peak_rank1_m` layer is a ready starting point for peak labels
-- Inspiration only: osm-liberty-topo <https://github.com/nst-guide/osm-liberty-topo> (peak/saddle/spring layer definitions; stale since 2020), OpenTopoMap vector style, cartes.app hiking layers
+- Inspiration only: osm-liberty-topo <https://github.com/nst-guide/osm-liberty-topo> (peak/saddle/spring layer definitions; stale since 2020), OpenTopoMap vector style, cartes.app hiking layers (see its section above)

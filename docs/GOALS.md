@@ -20,6 +20,11 @@ camptopo is a family of MapLibre styles for mountain use (hiking, ski touring, c
 | Prior art | Reuse layer recipes where they fit ([outdoor-tiles](https://github.com/dobrovolsky/outdoor-tiles) (MIT), [routenbuch-maps](https://gitlab.com/routenbuch/routenbuch-maps/-/blob/main/styles/outdoor.json) (BSD-3), OMT style); depend on none | See [PRIOR-ART.md](./PRIOR-ART.md) |
 | Demo | Static files, plain ES modules, no bundler | KISS: a demo has to be readable and servable by any static server |
 
+## Open questions
+These may change the decisions above; each has an exploration task in [Phase A](./phases/PHASE-A.md#explorations).
+- **Style foundation.** Is forking Liberty with a patch script (`build-style.mjs`, ~22 hooks into Liberty layer ids) the right machinery? Alternatives: a modular style authored by us (layer modules assembled by a build step, as the OMT style does), or starting from another outdoor style such as cartes.app's `outdoors` (AGPL-3.0, see [PRIOR-ART.md](./PRIOR-ART.md#cartesapp)). Own authoring gives more freedom (landcover, forests, POI ladder) at the price of maintenance.
+- **Tiles: OFM only, or our own data too?** The best low-zoom mountain renderings we know (cartes.app) rely on custom tiles: per-feature minimum zoom on POIs, tree type on forests. Both are impossible with OFM alone. Options: OFM + overlay ([Phase B](./phases/PHASE-B.md)), or a full own planet build (Planetiler/Tilemaker + PMTiles, higher hosting and maintenance cost).
+
 ## Non-goals
 - Trail difficulty (`sac_scale`), trail visibility, via ferrata grading, ski pistes: **not in the OpenMapTiles tiles**. They need an overlay tileset ([Phase B](./phases/PHASE-B.md)).
 - Self-hosting tiles or an SLA (fallback only, see [ARCHITECTURE.md](./ARCHITECTURE.md#risks-and-fallbacks)).
