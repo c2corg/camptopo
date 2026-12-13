@@ -1,0 +1,10 @@
+html, body { margin: 0; height: 100%; font: 13px system-ui, sans-serif; }
+#map { position: absolute; inset: 0; }
+#panel { position: absolute; top: 8px; left: 8px; z-index: 2; background: rgba(255,255,255,.92); padding: 8px 10px; border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.3); display: flex; flex-direction: column; gap: 5px; max-width: 190px; }
+#panel label { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+#views { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+#views button { font-size: 11px; padding: 2px 5px; cursor: pointer; }
+#status { font-size: 11px; color: #555; }
+.maplibregl-popup-content { font-size: 12px; padding: 8px 10px; }
+.maplibregl-popup-content h4 { margin: 0 0 2px; font-size: 13px; }

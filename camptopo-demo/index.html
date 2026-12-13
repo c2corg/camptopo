@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>camptopo demo — base style</title>
+  <link rel="stylesheet" href="./node_modules/maplibre-gl/dist/maplibre-gl.css" />
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    { "imports": {
+      "maplibre-gl": "./node_modules/maplibre-gl/dist/maplibre-gl.mjs",
+      "maplibre-contour": "./node_modules/maplibre-contour/dist/index.mjs"
+    } }
+  </script>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="panel">
+    <b>camptopo · base</b>
+    <label>Relief
+      <select id="relief">
+        <option value="shadows">shadows</option>
+        <option value="slopes">slopes (IGN FR)</option>
+        <option value="both">shadows + slopes</option>
+        <option value="none">none</option>
+      </select>
+    </label>
+    <label>Language
+      <select id="lang">
+        <option>fr</option><option>en</option><option>de</option><option>it</option><option>es</option><option value="local">local</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="contours" checked /> Contours</label>
+    <label><input type="checkbox" id="terrain" /> 3D terrain</label>
+    <div id="views"></div>
+    <div id="status"></div>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

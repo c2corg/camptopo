@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+__pycache__/
+.venv/
+
+# regenerable output
+camptopo-demo/screenshots/
+camptopo-tools/out/
+
+# private notes (cost study, session handover)
+local/

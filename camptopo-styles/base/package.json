@@ -1,0 +1,15 @@
+{
+  "name": "camptopo-style-base",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "style": "node build-style.mjs",
+    "icons": "node build-icons.mjs && mkdir -p dist/sprites && spreet icons dist/sprites/camptopo && spreet --retina icons dist/sprites/camptopo@2x",
+    "build": "npm run icons && npm run style"
+  },
+  "devDependencies": {
+    "@rapideditor/temaki": "5.13.0",
+    "maki": "2.1.0"
+  }
+}
