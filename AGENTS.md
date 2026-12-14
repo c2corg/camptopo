@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Start with [README.md](./README.md) (layout, quick start), then [docs/GOALS.md](./docs/GOALS.md) and [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md). Status and backlog live in [docs/phases/](./docs/phases) (checklists, one document per phase). Per-folder run/build details live in each folder's README; do not copy them elsewhere. `local/` (gitignored) holds private notes: never reference it from versioned files.
+Start with [README.md](./README.md) (layout, quick start), then [docs/GOALS.md](./docs/GOALS.md) and [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md). Status and backlog: GitHub issues (Phase A master issue [#18](https://github.com/c2corg/camptopo/issues/18)) and [docs/phases/](./docs/phases) for phases B–D. Per-folder run/build details live in each folder's README; do not copy them elsewhere. `local/` (gitignored) holds private notes: never reference it from versioned files.
 
 ## Rules
 - **Naming**: the repo and the style family are `camptopo`; the general style is `base` (`camptopo-styles/base`, output `dist/base.json`, sprite `camptopo`).
@@ -14,7 +14,7 @@ Start with [README.md](./README.md) (layout, quick start), then [docs/GOALS.md](
 ## Workflow
 1. Change `build-style.mjs` (or the app), rebuild.
 2. Check visually with `camptopo-tools compare` (style layers only, no app layers) and in the demo (`npm run verify`; expect 0 console errors and 0 failed requests).
-3. Tick the item in the relevant phase document (or its GitHub issue).
+3. Tick the item in the master issue / phase document.
 
 ## Gotchas
 - OpenFreeMap: always fetch the tile URL via TileJSON (never the dated path); scripts must send a User-Agent; tiles stop at z14.

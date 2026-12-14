@@ -1,6 +1,6 @@
 # camptopo-styles/base
 
-The camptopo **`base`** style: a fork of OpenFreeMap Liberty for mountain use, plus the `camptopo` sprite. The demo and `camptopo-tools` consume `dist/` directly; **`dist/` is committed** so consumers need neither this folder's dependencies nor `spreet`. Design and status: [Phase A](../../docs/phases/PHASE-A.md).
+The camptopo **`base`** style: a fork of OpenFreeMap Liberty for mountain use, plus the `camptopo` sprite. The demo and `camptopo-tools` consume `dist/` directly; **`dist/` is committed** so consumers need neither this folder's dependencies nor `spreet`. Design and status: [Phase A](https://github.com/c2corg/camptopo/issues/18).
 
 | Path | Role |
 |---|---|

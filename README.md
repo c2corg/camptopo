@@ -2,7 +2,7 @@
 
 A family of MapLibre styles for mountain use (hiking, ski touring, climbing, biking), with **no tile hosting**: OpenFreeMap tiles (OpenMapTiles schema), our fork of Liberty, Mapterhorn DEM for hillshade and 3D, contours generated in the browser. We only host style JSONs and a small sprite as static files.
 
-The first style, **`base`**, is the general-purpose one; bike, winter and satellite styles will be derived from it. Why and how: [docs/GOALS.md](./docs/GOALS.md), [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md). Roadmap and tasks: [docs/phases/](./docs/phases) (A: `base`, B: low-zoom overlay, C: activity styles, D: satellite). Contributor/agent conventions: [AGENTS.md](./AGENTS.md).
+The first style, **`base`**, is the general-purpose one; bike, winter and satellite styles will be derived from it. Why and how: [docs/GOALS.md](./docs/GOALS.md), [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md). Roadmap: A `base` style ([master issue #18](https://github.com/c2corg/camptopo/issues/18)), then [docs/phases/](./docs/phases): B low-zoom overlay, C activity styles, D satellite. Contributor/agent conventions: [AGENTS.md](./AGENTS.md).
 
 ## Layout
 | Folder | Role |

@@ -10,7 +10,7 @@ What it is:
 - **Three Planetiler overlays** built from Geofabrik extracts or the planet (Docker, 16 GB Java heap): `low-zoom-outdoor` (roads/tracks/paths z10–13), `poi` (outdoor POIs z7–13), `trails` (hiking/foot/bicycle **route relations**, z6–14, with an OSMC shield sprite).
 - **A demo page** with maplibre-contour, popups and a swipe comparison with stock OFM Liberty.
 
-### Coverage of our style items ([Phase A](./phases/PHASE-A.md#style-items))
+### Coverage of our style items ([Phase A](https://github.com/c2corg/camptopo/issues/18))
 | Item | outdoor-tiles | Verdict |
 |---|---|---|
 | 1 rock, 2 glaciers | — / Liberty default | Not covered |
@@ -38,17 +38,19 @@ Its real contribution is **the low-zoom data that OFM lacks** (paths z10–12, P
 4. **Base style**: gpx.studio Liberty Topo, not OFM Liberty. Same lineage, compatible licences (MIT code, CC BY 4.0 design). gpx.studio's version serves tiles, fonts, sprites, hillshade (pre-computed vector polygons) and contours (pre-built vector tiles) from `*.gpx.studio`, so it can't be used as-is without that hosting.
 5. **Path layers overlap at z13**: OFM path layers start at z10 and its overlay layers fade out at z14–15, so both draw the same paths at z13. With Phase B, give overlay layers `maxzoom: 13` and OFM path layers `minzoom: 13`.
 6. **Labels** keep Liberty's `name_en`/`name:latin` logic; no UI-language function.
-7. **DEM `maxzoom: 16`** in its demo vs our 12 (with a z13 `sparse` test, [Phase A](./phases/PHASE-A.md#tasks-to-become-issues)).
+7. **DEM `maxzoom: 16`** in its demo vs our 12 (with a z13 `sparse` test, [Phase A](https://github.com/c2corg/camptopo/issues/18)).
 8. **Licence trap**: its trail-shield sprite generator (`tools/waymarked-sprite`) is GPL-3.0. Don't copy it; the rest is MIT.
 
 ## cartes.app
 [cartes.app](https://cartes.app) ([codeberg.org/cartes/web](https://codeberg.org/cartes/web), **AGPL-3.0**; reviewed at `5717e74`, 2026-12-12). A general French web map app whose `outdoors` style has the most complete mountain/outdoor POI rendering we know of at low zoom.
 
-**Tiles: it does not use OpenFreeMap.** It builds its own planet tiles with Tilemaker and a modified OpenMapTiles Lua profile (`process-openmaptiles.lua`, in their server repo), stored as PMTiles and served as zxy tiles in **MLT** encoding by `pmtiles serve` (`base.ts`: "We're not really using openmaptiles anymore, but a modified version of it"). Other sources: `h3-landcover` (z≤9), bathymetry, MODIS fires. Max zoom 14 ("Tilemaker won't create tiles at more than z14").
+**Tiles: it does not use OpenFreeMap.** It builds its own planet tiles with Tilemaker and a modified OpenMapTiles Lua profile (`process-openmaptiles.lua`, in their server repo), stored as PMTiles and served as zxy tiles in **MLT** encoding by `pmtiles serve` (`serveur.cartes.app`) (`base.ts`: "We're not really using openmaptiles anymore, but a modified version of it"). Other sources: `h3-landcover` (z≤9), bathymetry, MODIS fires. Max zoom 14 ("Tilemaker won't create tiles at more than z14").
 
-Why it looks better at low zoom (all from the custom tiles, so **not reproducible on OFM alone**):
-- POIs carry a per-feature minimum zoom attribute (`mz`), and the style shows them with a `step` on zoom (`poiOpacity()`), since MapLibre has no data-driven `minzoom`. The `outdoors` variant simply shifts the whole ladder one zoom earlier (huts, refuges, viewpoints… from z9–13). In OFM tiles the whole `poi` layer starts at z14.
-- `landcover` has a `leaf_type` attribute (needleleaved / broadleaved) used for forest colour, a 0.2-opacity **tree-type fill pattern** (`Wood symbols`) and individual-tree circles. OFM `landcover` only has `class`/`subclass` (checked on live tiles).
+Why it shows more mountain detail at low zoom: its tiles, **not reproducible on OFM alone** (details and live-tile measurements in [cartes-dot-app-data-inventory.md](./cartes-dot-app-data-inventory.md)):
+- a `mountain` layer with peaks, saddles, cliffs, ridges, **crevasses**, valleys and caves from z11 (OFM: `mountain_peak`, cliffs only from z13);
+- a `route` layer (hiking/MTB/bicycle/ski route relations, `sac_scale`, piste difficulty) from z9–11, and `sac_scale` on `transportation`, with paths already at z11–12 (OFM: z13);
+- `landcover.leaf_type` (needleleaved / broadleaved), used for forest colour, a 0.2-opacity **tree-type fill pattern** (`Wood symbols`) and individual trees.
+- Huts, shelters and water are **z14 in their tiles too**. The `outdoors` variant only shifts a generic POI zoom ladder (`poiOpacity()`, a `step` on zoom) one zoom earlier; `mz` is set on parks only.
 
 Reusable ideas (not code):
 - **Icon set**: 313 SVGs in `public/icons` (custom Inkscape drawings, Maki, Temaki, OSMAnd), loaded into the map at runtime (`addMapIcons`), not as a sprite; icon name = `cartesapp-<subclass>` then `<class>`. Includes `refuge-montagne`, `shelter`, `climbing(_adventure)`, `cave_entrance`, `viewpoint`, `needleleaved`, `tree`. Mixed licences: check each icon before reuse.

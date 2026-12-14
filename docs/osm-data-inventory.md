@@ -169,7 +169,7 @@ Context: [GOALS.md](./GOALS.md), [ARCHITECTURE.md](./ARCHITECTURE.md). The overl
 * **z14** as the maximum tile zoom is enough, both for OpenFreeMap and for our overlay. MapLibre **overzooms** z14 tiles to z15–22.
   - **Precision**: a z14 tile at 46° N is ~1.7 km wide, encoded on a 4096 grid, so **~0.4 m per unit**. That is finer than OSM's own accuracy for trails, so overzoomed geometry stays sharp at z18+.
   - **Completeness**: everything (all paths, all POIs) is already included at z14.
-- **the DEM may need z15**. Mapterhorn has z13–17 in some regions (Alps among them). Contours at 10–20 m intervals and crisp hillshade at z15+ need that higher-resolution DEM; see the `maxzoom: 13` + `sparse: true` task in [Phase A](./phases/PHASE-A.md).
+- **the DEM may need z15**. Mapterhorn has z13–17 in some regions (Alps among them). Contours at 10–20 m intervals and crisp hillshade at z15+ need that higher-resolution DEM; see the `maxzoom: 13` + `sparse: true` task in [Phase A](https://github.com/c2corg/camptopo/issues/18).
 **min zooms** is important, e.g. bringing difficult trails, huts and big peaks down to z10–12.
 
 ---

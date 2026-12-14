@@ -1,4 +1,4 @@
-// Forks liberty-orig.json (OpenFreeMap Liberty) into dist/base.json, the camptopo base style (docs/phases/PHASE-A.md).
+// Forks liberty-orig.json (OpenFreeMap Liberty) into dist/base.json, the camptopo base style (issue #18, https://github.com/c2corg/camptopo/issues/18).
 // Re-run: npm run style
 import fs from 'node:fs'
 import path from 'node:path'

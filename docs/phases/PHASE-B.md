@@ -10,7 +10,7 @@ Priority: ship Phase A first and do B only if z12 matters in user testing. It al
 - [ ] Decide hosting of the PMTiles file (static host + CDN with range requests) and the build job (scheduled; Planetiler needs a 16 GB Java heap and a planet download).
 - [ ] Layer `trail`: paths/tracks/via ferrata with `sac_scale`, `trail_visibility`, `via_ferrata_scale`, `informal`, `mtb:scale*`; z11–12.
 - [ ] Layer `outdoor_poi`: peaks, saddles, huts, shelters, springs, caves, crags, viewpoints… with `ele`, names, our own `rank`; z9–13. Same feature id encoding as OFM (`osm_id × 10 + type`) so tap handling is shared. Option: exclude OSM features already linked to integrator waypoints.
-- [ ] #2, #6 Landcover attributes missing from OFM (`leaf_type` for forests, as in cartes.app) and per-feature minimum zoom on POIs: decide whether they belong in this overlay or call for an own planet build (see [GOALS.md](../GOALS.md#open-questions)).
+- [ ] #2, #6 Landcover attributes missing from OFM (`leaf_type` for forests, as in cartes.app) `mountain` layer content (crevasses, valleys, cliffs from z11), `route` relations and `sac_scale` on ways, as in [cartes.app's tiles](../cartes-dot-app-data-inventory.md): decide whether they belong in this overlay or call for an own planet build (see [GOALS.md](../GOALS.md#open-questions)).
 - [ ] Layer `terrain_label`: glaciers, valleys, mountain ranges (the biggest cartographic gap, see inventory §5).
 - [ ] Style: overlay layers with `maxzoom: 13` and OFM path layers at `minzoom: 13`, so the same paths are not drawn twice.
 - [ ] Complete POI layer lifting the OFM-only limits (peaks complete below z13, huts from z11).

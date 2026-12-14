@@ -21,9 +21,9 @@ camptopo is a family of MapLibre styles for mountain use (hiking, ski touring, c
 | Demo | Static files, plain ES modules, no bundler | KISS: a demo has to be readable and servable by any static server |
 
 ## Open questions
-These may change the decisions above; each has an exploration task in [Phase A](./phases/PHASE-A.md#explorations).
+These may change the decisions above; each has an exploration issue: [#1](https://github.com/c2corg/camptopo/issues/1) (foundation), [#2](https://github.com/c2corg/camptopo/issues/2) (tiles).
 - **Style foundation.** Is forking Liberty with a patch script (`build-style.mjs`, ~22 hooks into Liberty layer ids) the right machinery? Alternatives: a modular style authored by us (layer modules assembled by a build step, as the OMT style does), or starting from another outdoor style such as cartes.app's `outdoors` (AGPL-3.0, see [PRIOR-ART.md](./PRIOR-ART.md#cartesapp)). Own authoring gives more freedom (landcover, forests, POI ladder) at the price of maintenance.
-- **Tiles: OFM only, or our own data too?** The best low-zoom mountain renderings we know (cartes.app) rely on custom tiles: per-feature minimum zoom on POIs, tree type on forests. Both are impossible with OFM alone. Options: OFM + overlay ([Phase B](./phases/PHASE-B.md)), or a full own planet build (Planetiler/Tilemaker + PMTiles, higher hosting and maintenance cost).
+- **Tiles: OFM only, or our own data too?** The richest low-zoom mountain tiles we know (cartes.app) are custom: `mountain` layer (cliffs, crevasses, valleys from z11), `route` layer, `sac_scale` on ways and paths at z11–12, tree type on forests ([comparison](./cartes-dot-app-data-inventory.md)). None of this is in OFM tiles. Adopting their open pipeline (Tilemaker + Lua, weekly planet) would close about half of the OFM gaps and leave the POI and peak-ranking side to build; costs and risks in the [gap analysis](./cartes-dot-app-data-inventory.md#gap-coverage-what-their-pipeline-would-give-us). Options: OFM + overlay ([Phase B](./phases/PHASE-B.md)), or a full own planet build (Planetiler/Tilemaker + PMTiles, higher hosting and maintenance cost).
 
 ## Non-goals
 - Trail difficulty (`sac_scale`), trail visibility, via ferrata grading, ski pistes: **not in the OpenMapTiles tiles**. They need an overlay tileset ([Phase B](./phases/PHASE-B.md)).
@@ -31,11 +31,11 @@ These may change the decisions above; each has an exploration task in [Phase A](
 - Offline packs (OFM limits: ≤ 3,000 tiles and ≤ 50 MB per download, ≤ 4 parallel requests, unique User-Agent).
 
 ## Roadmap
-Each phase document is the source for GitHub issues: tasks are written to be turned into issues (then linked from the document).
+Phase A is tracked as a GitHub master issue (#18). The documents for phases B–D are the source for their GitHub issues: tasks are written to be turned into issues (then linked from the document).
 
 | Phase | Scope | Document |
 |---|---|---|
-| A | `base` style on OFM tiles only, relief, popups, demo | [PHASE-A.md](./phases/PHASE-A.md) |
+| A | `base` style on OFM tiles only, relief, popups, demo | master issue [#18](https://github.com/c2corg/camptopo/issues/18) |
 | B | Low-zoom overlay tileset (paths/huts from z11–12, trail difficulty) as static PMTiles | [PHASE-B.md](./phases/PHASE-B.md) |
 | C | Activity styles: bike, winter | [PHASE-C.md](./phases/PHASE-C.md) |
 | D | Satellite style (our vectors over imagery, 2D and 3D) | [PHASE-D.md](./phases/PHASE-D.md) |
@@ -47,4 +47,4 @@ Each phase document is the source for GitHub issues: tasks are written to be tur
 - Do not copy GPL code or unlicensed styles into this repo (see [PRIOR-ART.md](./PRIOR-ART.md)).
 
 ## Background
-[osm-data-inventory.md](./osm-data-inventory.md): what OFM tiles contain and what is missing. [PRIOR-ART.md](./PRIOR-ART.md): other styles and links.
+[osm-data-inventory.md](./osm-data-inventory.md): what OFM tiles contain and what is missing. [cartes-dot-app-data-inventory.md](./cartes-dot-app-data-inventory.md): the same for cartes.app's own tiles. [PRIOR-ART.md](./PRIOR-ART.md): other styles and links.
