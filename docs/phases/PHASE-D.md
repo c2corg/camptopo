@@ -1,6 +1,6 @@
 # Phase D — satellite style
 
-Goal: our mountain vector layers drawn **over satellite imagery**, in 2D and 3D (terrain), OFM-only. Better than a plain raster under Liberty (e.g. gpx.studio's `liberty-satellite.json`). Design reference: OpenGIS Outdoors (no licence: learn from it, don't copy; see [PRIOR-ART.md](../PRIOR-ART.md#other-styles-reviewed-2026-12-13)).
+Goal: our mountain vector layers drawn **over satellite imagery**, in 2D and 3D (terrain). Better than a plain raster under a street style (e.g. gpx.studio's `liberty-satellite.json`). Design reference: OpenGIS Outdoors (no licence: learn from it, don't copy; see [PRIOR-ART.md](../PRIOR-ART.md#other-styles-reviewed-2026-12-13)).
 
 ## Approach
 - **Generated, not hand-forked**: the satellite style is `base` + a transform (same mechanism as [Phase C](./PHASE-C.md)), at build time or in `transformStyle`.

@@ -1,0 +1,18 @@
+{
+  "name": "camptopo",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "setup": "npm ci --prefix camptopo-styles/base && npm ci --prefix camptopo-demo",
+    "style": "npm run style --prefix camptopo-styles/base",
+    "validate": "npm run validate --prefix camptopo-styles/base",
+    "site": "node scripts/build-site.mjs",
+    "start": "node scripts/build-site.mjs && node scripts/serve.mjs",
+    "test": "node scripts/build-site.mjs && node tests/site-test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

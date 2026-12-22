@@ -1,8 +1,23 @@
 # cartes.app tile data inventory (vs OpenFreeMap)
 
-What the [cartes.app](https://cartes.app) tiles contain compared with OpenFreeMap (OFM), for mountain use. Companion to [osm-data-inventory.md](./osm-data-inventory.md) (OFM) and the [cartes.app section of PRIOR-ART.md](./PRIOR-ART.md#cartesapp). Feeds the [tiles strategy](https://github.com/c2corg/camptopo/issues/2) decision and the [Phase B](./phases/PHASE-B.md) overlay design.
+What the [cartes.app](https://cartes.app) tiles contain compared with OpenFreeMap (OFM), for mountain use. **camptopo now
+uses these tiles, with cartes.app's agreement**, and a cache is to sit in front of them in production
+([ARCHITECTURE.md](./ARCHITECTURE.md#tiles)). The comparison with OFM
+([osm-data-inventory.md](./osm-data-inventory.md), historical) is why; what remains missing is what
+[Phase B](./phases/PHASE-B.md) is about.
 
-**Method (2026-12-14)**: live tiles from `serveur.cartes.app` (planet archive, **MLT encoding only**: `.mvt`/`.pbf` return HTTP 400) decoded with maplibre-gl 6 (`encoding: 'mlt'`, `querySourceFeatures`) around Aiguille du Midi / Chamonix at z9–14; style code read at commit `5717e74` of cartes/web (`app/styles/base.ts`, `roadLayers.ts`, `routeLayers.ts`) and the tile pipeline at commit `d1c413b` of [cartes/serveur](https://codeberg.org/cartes/serveur) (`tilemaker/resources/process-openmaptiles.lua`, `config-openmaptiles.json`, README). Counts are per **viewport (1–4 source tiles)**, so compare orders of magnitude and presence, not exact numbers. Low-volume research only: these tiles are not a service we can depend on.
+**Method (2026-12-14)**: live tiles from `serveur.cartes.app` (planet archive, **MLT encoding only**: `.mvt`/`.pbf` return
+HTTP 400) decoded with maplibre-gl 6 (`encoding: 'mlt'`, `querySourceFeatures`) around Aiguille du Midi / Chamonix at
+z9–14; style code read at commit `5717e74` of cartes/web (`app/styles/base.ts`, `roadLayers.ts`, `routeLayers.ts`) and
+the tile pipeline at commit `d1c413b` of [cartes/serveur](https://codeberg.org/cartes/serveur)
+(`tilemaker/resources/process-openmaptiles.lua`, `config-openmaptiles.json`, README). Counts are per **viewport (1–4
+source tiles)**, so compare orders of magnitude and presence, not exact numbers.
+
+**Checked again while building the style (2026-12-22)**, by decoding tiles (`camptopo-tools/camptopo vector`): the
+feature `id` is the raw OSM id with its type in `nwr`; `mountain` has `class`/`subclass` pairs peak/peak, peak/volcano,
+saddle/saddle, cliff/cliff, cliff/arete, ice/crevasse, ridge/ridge, rock/rock, rock/stone, speleo/cave_entrance,
+valley/valley, water/gully; unclassed `poi` points (`name`, `nwr`, `rank` 6 or 25) include glacier names and named
+buildings. The live tiles are newer than the published profile and web code.
 
 ## Pipeline
 | Step | cartes.app | OFM |
@@ -11,7 +26,7 @@ What the [cartes.app](https://cartes.app) tiles contain compared with OpenFreeMa
 | Archive / serving | planet PMTiles, served as zxy tiles by `pmtiles serve` (Firefox does not cache range requests), **MLT** encoding | planet PMTiles behind Cloudflare, MVT, weekly build |
 | Max zoom | z14 | z14 |
 | Extra sources | `h3-landcover` (z≤9, wipfli/h3-landcover), `bathymetry` (z≤7), MODIS fires | — (`natural_earth` raster in Liberty) |
-| Hosting | their own server (not ours to use) | free public instance |
+| Hosting | their own server, which we use with their agreement | free public instance |
 
 ## Layers
 Same OMT skeleton (`aeroway`, `building`, `housenumber`, `landcover`, `landuse`, `place`, `poi`, `transportation`, `transportation_name`, `water`, `water_name`, `waterway`, plus `boundary` and `park`) with these differences:
@@ -91,14 +106,21 @@ In order of value for a mountain site, all doable as patches to a fork of their 
 
 Not planned: ski-area outlines (lifts and pistes are enough) and build-time exclusion of OSM features already linked to integrator waypoints (their pipeline has no such hook).
 
-## Costs and risks of switching to (or re-hosting) their tiles
-- **Provider independence is lost**: the style would depend on their schema (`mountain`, `route`, `nwr`, `leaf_type`, MLT). OFM can no longer be a fallback by changing `TILE_URL`, which is a current goal in [GOALS.md](./GOALS.md). A second style/schema mapping would be needed to keep OFM as a degraded mode.
-- **We would own the pipeline**: weekly planet build (machine, run time to measure), an ≈ 81 GB archive to store and serve (static + CDN, or `pmtiles serve` for zxy MLT), monitoring. The alternative of reading `serveur.cartes.app` directly is not acceptable (their server, no SLA, no agreement); mirroring their published planet file needs their agreement.
+## Costs and risks of using their tiles
+- **Provider independence is lost**: the style depends on their schema (`mountain`, `route`, `nwr`, `leaf_type`, MLT).
+  OFM is no fallback: another tile set would need another style.
+- **A dependency on their server**: no SLA. We read `serveur.cartes.app` directly, with their agreement, and are to put a
+  cache in front of it in production.
+- **Running the pipeline ourselves** stays possible (and is needed to add data): weekly planet build (machine and run
+  time to measure), an ≈ 81 GB archive to store and serve, monitoring.
 - **Heavier tiles at low zoom** (about 2× at z10 for the same area), to be weighed against the first-paint target.
-- **Style rewrite**: the layer ids and filters of the Liberty fork rely on `mountain_peak`, `transportation_name` route fields, `poi` ids; moving means redoing the `build-style.mjs` hooks (see the [foundation exploration](https://github.com/c2corg/camptopo/issues/1)).
+- **Style**: done, `base` is now a fork of their `outdoors` style.
 
 Remarks:
-- **Licences**: the Lua profile and config are **AGPL-3.0-or-later**. OK since we intend to publish any patch.
+- **Licences**: the Lua profile and config are **AGPL-3.0-or-later**, like their web app, from which our style is
+  derived: this repository is AGPL-3.0.
 - **MLT**: MapLibre GL JS 6 decodes `encoding: 'mlt'` so we do not need to support MVT.
 
-- **Upside**: it removes most of [Phase B](./phases/PHASE-B.md)'s overlay work for routes, trails difficulty, cliffs and ski/MTB data, and keeps a single tile source instead of OFM + overlay. What would remain of Phase B is the POI/ranking list above, as Lua changes instead of a separate Planetiler build.
+- **Upside**: it removes most of the overlay work [Phase B](./phases/PHASE-B.md) planned for routes, trail difficulty,
+  cliffs and ski/MTB data, with a single tile source. What remains is the POI and ranking list above, as Lua changes
+  (theirs, contributed upstream, or our own build).

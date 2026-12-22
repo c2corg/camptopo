@@ -1,15 +1,19 @@
 {
   "name": "camptopo-style-base",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
+  "license": "AGPL-3.0-or-later",
   "scripts": {
     "style": "node build-style.mjs",
-    "icons": "node build-icons.mjs && mkdir -p dist/sprites && spreet icons dist/sprites/camptopo && spreet --retina icons dist/sprites/camptopo@2x",
-    "build": "npm run icons && npm run style"
+    "icons": "node build-icons.mjs",
+    "validate": "node validate.mjs",
+    "build": "npm run icons && npm run style && npm run validate"
   },
   "devDependencies": {
+    "@maplibre/maplibre-gl-style-spec": "27.4.0",
     "@rapideditor/temaki": "5.13.0",
+    "@resvg/resvg-js": "2.6.2",
     "maki": "2.1.0"
   }
 }

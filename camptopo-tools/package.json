@@ -1,17 +1,13 @@
 {
   "name": "camptopo-tools",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
   "dependencies": {
-    "maplibre-gl": "^6.22.0",
-    "playwright": "^1.66.0"
+    "@mapbox/vector-tile": "3.0.0",
+    "@maplibre/mlt": "1.4.0",
+    "maplibre-gl": "6.22.0",
+    "pbf": "5.2.1"
   }
 }

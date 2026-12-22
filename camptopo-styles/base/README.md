@@ -1,27 +1,66 @@
 # camptopo-styles/base
 
-The camptopo **`base`** style: a fork of OpenFreeMap Liberty for mountain use, plus the `camptopo` sprite. The demo and `camptopo-tools` consume `dist/` directly; **`dist/` is committed** so consumers need neither this folder's dependencies nor `spreet`. Design and status: [Phase A](https://github.com/c2corg/camptopo/issues/18).
+The camptopo **`base`** style: a fork of [cartes.app](https://cartes.app)'s `outdoors` style (AGPL-3.0) for mountain
+use, on cartes.app's tiles, with our own `camptopo` sprite and the glyphs we serve. The demo and `camptopo-tools` use
+`dist/` directly; **`dist/` is committed**. Design: [ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
 
 | Path | Role |
 |---|---|
-| `liberty-orig.json` | Untouched download of `https://tiles.openfreemap.org/styles/liberty` (input of the build) |
-| `build-style.mjs` | **Source of truth for the fork**. Writes `dist/base.json` (125 layers) |
-| `build-icons.mjs`, `icons/` | Generates the 15×15 SVG icons from Temaki/Maki (CC0); licences in `icons/LICENSES.md` |
-| `dist/base.json` | Generated style. The tile source URL is injected by the app; the sprite URL is relative to this file (`sprites/camptopo`) |
-| `dist/sprites/camptopo{,@2x}.{png,json}` | Generated sprite, referenced in the style as `camptopo:<icon>` |
+| `upstream/cartes-outdoors.json` | Snapshot of the compiled cartes.app `outdoors` style (input of the build, see below) |
+| `build-style.mjs` | **Source of truth**. Writes `dist/base.json` |
+| `build-icons.mjs`, `icons/`, `patterns/` | Sprite and fill/line patterns; licences in [`icons/LICENSES.md`](./icons/LICENSES.md) |
+| `fonts/` | Glyph ranges, served as static files; licences in [`fonts/LICENSES.md`](./fonts/LICENSES.md) |
+| `validate.mjs` | Checks `dist/base.json` against the MapLibre style specification |
+| `dist/base.json`, `dist/sprites/` | Generated style and sprite |
 
 ## Build
-```
-npm install
-npm run style      # liberty-orig.json → dist/base.json
-npm run icons      # icons/*.svg → dist/sprites (needs spreet: cargo install spreet --locked)
-npm run build      # both
-```
-Edit `build-style.mjs`, never `dist/base.json` (or edit in Maputnik and port the change back). The output is deterministic: commit it with the script change.
-To refresh `liberty-orig.json`, re-download it (with a User-Agent) and diff the rebuilt `dist/base.json`.
 
-## Editing visually
-Open `dist/base.json` in Maputnik (`https://maputnik.github.io/editor?style=<url of the served json>`), then port the change back into `build-style.mjs`. To see relief while editing, use a local copy with the hillshade layer added in the `c2c-relief` slot; don't commit it.
-Sprite icons: `npm run icons` runs `spreet icons dist/sprites/camptopo` and `spreet --retina icons dist/sprites/camptopo@2x`. Hosting: serve sprite and style together with CORS `*` and a long cache.
+```sh
+npm ci
+npm run build      # = npm run icons && npm run style && npm run validate
+```
 
-Future styles (bike, winter, satellite) get their own sibling folder under `camptopo-styles/`, generated from `base` ([Phase C](../../docs/phases/PHASE-C.md), [D](../../docs/phases/PHASE-D.md)).
+Edit `build-style.mjs`, never `dist/base.json` (try changes in [Maputnik](https://maputnik.github.io/editor), then port
+them). The output is deterministic: commit it with the script change; the Pages workflow fails on a stale `dist/`.
+
+## Using the style
+
+- `dist/base.json` has **relative** `sprite` and `glyphs` URLs (`sprites/camptopo`, `../fonts/…`) and MapLibre needs
+  absolute ones: resolve them against the style's URL, as [`camptopo-demo/style.js`](../../camptopo-demo/style.js) does.
+  The published copy (`https://c2corg.github.io/camptopo/style/base.json`) already has absolute URLs and can be given
+  to MapLibre as is.
+- Tiles are **MLT**: MapLibre GL JS 6 or later.
+- Attribution comes with the sources: cartes.app and OpenStreetMap.
+- Hillshade, slope classes, contours and 3D terrain are **not** in the style: add them at the anchors.
+- Route overlays are in the style, hidden. Each layer has `metadata["c2c:group"]` (`hiking`, `mtb`, `bicycle`, `ski`):
+  set the `visibility` of a group's layers to switch it on.
+
+## Layer ids
+
+Ids are stable, kebab-case, and part of the interface: patches and apps refer to them.
+
+| Prefix or id | Content |
+|---|---|
+| `c2c-relief`, `c2c-contours`, `c2c-overlays` | Empty anchor layers: app layers go **below** them |
+| `lowzoom-*`, `landuse-*`, `landcover-*` | Land cover (world H3 data at low zoom, forests by leaf type, rock, scree, glaciers) |
+| `park-*`, `water-*`, `waterway*` | Protected areas, lakes and rivers |
+| `mountain-gully`, `-ridge`, `-crevasse`, `-cliff`, `-arete` | Terrain lines |
+| `road-*`, `rail*`, `bridge-*`, `pedestrian-*`, `pier*`, `aeroway`, `ferry`, `building`, `boundary-*` | Roads and the built world |
+| `track-casing`, `track`, `path-footway`, `path-casing`, `path`, `path-steps` | Trails. `path` is coloured by SAC scale in one expression |
+| `aerialway-casing`, `aerialway`, `aerialway-ticks`, `via-ferrata-casing`, `via-ferrata` | Lifts and via ferratas |
+| `route-{hiking,mtb,bicycle}[-casing\|-label]`, `route-ski-*` | Route overlays (hidden) |
+| `label-*` | Text labels |
+| `poi-*`, `guidepost` | Points of interest; `poi-hut` and `poi-bivouac` are on top of everything |
+| `mountain-saddle`, `mountain-peak-lowzoom`, `mountain-peak` | Saddles and summits |
+
+`metadata["c2c:season"] = "summer"` marks the layers a winter style would mute.
+
+## Refreshing the upstream snapshot
+
+`upstream/cartes-outdoors.json` is `map.getStyle()` taken from cartes.app's `outdoors` map (French interface,
+2026-12-22); it was not rebuilt from their sources. The build takes the layers it names (`up(...)`) and requires every
+other one to be listed in `DROPPED`, so a new snapshot cannot silently lose or gain a layer. Take a new one in a browser
+as a person: cartes.app's `robots.txt` asks AI agents not to visit the site.
+
+Future styles (bike, winter, satellite) get their own folder under `camptopo-styles/`, generated from `base`
+([Phase C](../../docs/phases/PHASE-C.md), [D](../../docs/phases/PHASE-D.md)).

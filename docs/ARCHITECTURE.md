@@ -3,73 +3,119 @@
 ```
 Browser (MapLibre GL JS 6)
  ├─ style (camptopo-styles/base/dist/base.json, static hosting)
- │    ├─ vector  "openmaptiles"  → https://tiles.openfreemap.org/planet           (TileJSON, z0–14, overzoomed beyond)
- │    ├─ glyphs                  → https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf
- │    ├─ sprite  "default"       → https://tiles.openfreemap.org/sprites/ofm_f384/ofm
- │    └─ sprite  "camptopo"      → our static hosting (hut, bivouac, saddle, climbing… icons)
- ├─ raster-dem "dem"             → https://tiles.mapterhorn.com/{z}/{x}/{y}.webp   (terrarium, 512 px)
- └─ vector "contours"            → generated client-side by maplibre-contour from the same DEM tiles
+ │    ├─ vector "planet"            → serveur.cartes.app/zxy/planet/{z}/{x}/{y}.mlt       (MLT, z0–14, overzoomed beyond)
+ │    ├─ vector "landcover-lowzoom" → serveur.cartes.app/zxy/h3-landcover/{z}/{x}/{y}.mvt (z0–9)
+ │    ├─ vector "bathymetry"        → serveur.cartes.app/zxy/bathymetry/{z}/{x}/{y}.mvt   (z0–7)
+ │    ├─ glyphs                     → our static hosting (fonts/{fontstack}/{range}.pbf)
+ │    └─ sprite                     → our static hosting (sprites/camptopo)
+ ├─ raster-dem "dem"                → tiles.mapterhorn.com/{z}/{x}/{y}.webp   (terrarium, 512 px)
+ ├─ raster "slopes"                 → data.geopf.fr WMTS (IGN slope classes, France only)
+ └─ vector "contours"               → generated client-side by maplibre-contour from the same DEM tiles
 
 Layer stack (bottom → top), app-added layers in brackets:
-  background, landcover, landuse
-  ── anchor "c2c-ground"    ← [satellite imagery]  (satellite style only, Phase D)
+  background, low-zoom land cover, landuse, landcover, protected areas, ocean and bathymetry
   ── anchor "c2c-relief"    ← [hillshade | slope classes | both]   (app)
-  water, anchor "c2c-contours" ← [contour lines/labels]            (app)
-  roads, paths, lifts, cliffs
-  labels, peaks, huts
-  ── anchor "c2c-overlays"  ← [c2c routes, markers, hit layers]    (app)
+  lakes, anchor "c2c-contours" ← [contour lines/labels]            (app)
+  rivers, terrain lines, roads, tracks, paths, lifts, via ferratas, route overlays (hidden)
+  labels, POIs, saddles, peaks, huts
+  ── anchor "c2c-overlays"  ← [integrator's routes and markers, hit layers]   (app)
 ```
 
+## The style build
+
+[`build-style.mjs`](../camptopo-styles/base/build-style.mjs) reads a snapshot of cartes.app's compiled `outdoors` style
+and writes `dist/base.json`. The layer stack is spelled out in the script, bottom to top: each layer is either taken
+from the snapshot (and patched) or written by us, and every snapshot layer left out is listed. What we change:
+
+- dropped: urban and cycling clutter (house numbers, traffic zones, cycle lane experiments, car services, 3D buildings,
+  airport details) and the app's own layers (journal, wildfires, bookmarks, its relief);
+- added: huts and bivouacs first, saddles, SAC difficulty colours on paths, tracks and paths legible on any ground,
+  our cliff, arête and ground patterns, glacier and valley names, a peak ladder by elevation, route overlays.
+
+The alternative, writing a style from scratch on their schema, gives more freedom for much more work.
+
 ## Anchors
-Anchors are empty layers committed in the style JSON: one empty `geojson` source (`c2c-anchors`) and one `symbol` layer per anchor id (pattern from gpx.studio, `ANCHOR_LAYER_KEY` in `gpx.studio/website/src/lib/components/map/style.ts`). The app always inserts with `map.addLayer(layer, '<anchor id>')`, so the insertion points live in the style, are visible in Maputnik, and survive style edits. Switching shadows ↔ slopes is `removeLayer('hillshade')` + `addLayer(slopeLayer, 'c2c-relief')`; the basemap is not reloaded. The reference implementation is [`camptopo-demo/relief.js`](../camptopo-demo/relief.js).
+
+Anchors are empty layers committed in the style JSON: one empty `geojson` source (`c2c-anchors`) and one `symbol` layer
+per anchor id (pattern from gpx.studio, `ANCHOR_LAYER_KEY`). The app always inserts with
+`map.addLayer(layer, '<anchor id>')`, so the insertion points live in the style, are visible in Maputnik, and survive
+style edits. Switching shadows ↔ slopes is `removeLayer` + `addLayer`; the basemap is not reloaded. Reference
+implementation: [`camptopo-demo/relief.js`](../camptopo-demo/relief.js).
 
 ## Tiles
-- OFM's TileJSON points to a **dated tile path** (e.g. `/planet/20261122_124456_pt/{z}/{x}/{y}.pbf`). Always reference the TileJSON URL, never the `tiles` template.
-- Data is refreshed weekly by OFM. Tiles stop at z14 and are overzoomed beyond.
+
+- **Used with cartes.app's agreement**, directly in the demo. A production deployment is to put a **cache** in front of
+  their server; the tile server is one value (`TILE_BASE` in [`camptopo-demo/config.js`](../camptopo-demo/config.js)).
+- The planet set is served as **MLT only** (MapLibre GL JS 6 decodes it: `encoding: 'mlt'`). Their data is rebuilt from
+  OSM weekly. Tiles stop at z14 and are overzoomed beyond.
+- The style depends on their schema (`mountain`, `route`, `nwr`, `leaf_type`, `sac_scale`): no other public tile set can
+  replace theirs without changing the style. Their pipeline is open (AGPL-3.0), so we could run it.
 
 ## What the tiles contain
-Checked by decoding OFM tiles (build `20261122_124456_pt`) over Mont-Blanc, Chamonix and La Bérarde at z10–14. "First zoom" is where the data **is in the tiles**, not where stock Liberty draws it. Full inventory: [osm-data-inventory.md](./osm-data-inventory.md).
 
-| Need | Source-layer | Filter / fields | First zoom in OFM tiles | Drawn by stock Liberty? |
-|---|---|---|---|---|
-| Peaks, volcanoes, saddles (points) | `mountain_peak` | `class` ∈ peak, volcano, saddle; `ele`, `ele_ft`, `rank`, `name`, `name:xx` | z7 (filtered by rank; ~all named from z13) | **No** |
-| Ridges, cliffs, arêtes (lines) | `mountain_peak` | `class` ∈ ridge, cliff, arete | **z13** | **No** |
-| Glaciers | `landcover` | `class=ice`, `subclass=glacier` | z10 or earlier | Yes (`landcover_ice`, faint) |
-| Bare rock, scree | `landcover` | `class=rock`, `subclass` ∈ bare_rock, scree | z10 or earlier | **No** |
-| Lifts | `transportation` | `class=aerialway`, `subclass` = type | z12 (names in `transportation_name` from z12) | **No** |
-| Footpaths, steps | `transportation` | `class=path`, `subclass` ∈ path, footway, steps, … ; `mtb_scale`, `foot`, `surface` | **z13** (z12 holds only a few; none in La Bérarde) | Only from **z14**, white dashes |
-| Tracks | `transportation` | `class=track` | z12 partial, z13 full | Yes |
-| Minor roads / service | `transportation` | `class` ∈ minor, service | minor z12, service z13 | Yes |
-| Huts | `poi` | `class=lodging`, `subclass=alpine_hut` (also chalet, hostel…) | **z14** (the whole `poi` layer starts at z14) | Generic lodging icon, z15+ |
-| Shelters, campsites, water, viewpoints, guideposts | `poi` | `class`/`subclass` = shelter, campsite, drinking_water, viewpoint, guidepost… | **z14** | Generic, z15+ by rank |
-| Climbing | `poi` | `subclass` ∈ climbing, climbing_adventure (class=sports) | **z14** | Generic |
-| **Missing** | — | `sac_scale`, `trail_visibility`, via ferrata scale, pistes, crags as areas | — | see [Phase B](./phases/PHASE-B.md) |
+Checked by decoding tiles over Mont-Blanc, the Écrins and other areas (2026-12). Full comparison:
+[cartes-dot-app-data-inventory.md](./cartes-dot-app-data-inventory.md). "Zoom" is where the data **is in the tiles**.
 
-The OFM sprite has `mountain`, `volcano`, `shelter`, `campsite`, `drinking_water`, `aerialway`, `parking` (plus `_11` variants), but **no alpine hut, bivouac, saddle or climbing icons**: those are in our `camptopo` sprite (multi-sprite, referenced as `"camptopo:alpine_hut"`).
+| Need | Source-layer | Filter / fields | Zoom |
+|---|---|---|---|
+| Peaks, saddles | `mountain` | `class` peak (`subclass` peak, volcano) or saddle; `ele`, `name`, `name:xx`; `rank` is 1 for all | 10+ |
+| Cliffs, arêtes, ridges, crevasses, gullies | `mountain` (lines) | `class`/`subclass` cliff, arete, ridge, crevasse, gully | 10+ |
+| Valleys, couloirs, rocks, caves | `mountain` | `class` valley, rock, speleo (`cave_entrance`) | 10+ |
+| Land cover | `landcover` | `class` wood, grass, rock, ice…; `subclass` scree, bare_rock, glacier…; `leaf_type` | 0+ |
+| Paths, tracks | `transportation` | `class` path, track; `sac_scale`, `access`, `surface`, `brunnel` | 11+ |
+| Lifts | `transportation` | `class=aerialway`, `subclass` = type | 12+ |
+| Routes, pistes, via ferratas | `route` | `class` hiking, mtb, bicycle, ski, mountain; `piste:type`, `piste:difficulty`, `colour`, `ref` | 10+ (some 4+) |
+| Huts, shelters, water, campsites, viewpoints, climbing | `poi` | `class`/`subclass` alpine_hut, shelter, drinking_water, camp_site, viewpoint, climbing | **14** |
+| Glacier names | `poi` | unclassed points `{name, rank: 6}`, told apart by their name | **14** |
+| Guideposts | `route` | `subclass=guidepost`, `ele` | 10+ |
 
-**Consequence**: lowering a layer's `minzoom` cannot show data that is not in the tile. With OFM alone, z12 has peaks, glaciers, rock, lifts and some tracks, but almost no paths, no cliffs and no huts (paths and cliffs from z13, huts from z14). Showing them at z11–12 needs an overlay tileset ([Phase B](./phases/PHASE-B.md)).
+**Not in the tiles** (or not usable), so not on the map:
+
+- huts, shelters and water **below z14**;
+- bivouacs and unwardened huts tagged `tourism=wilderness_hut`: only those that also are a named building show, as
+  unclassed points, which the style recognises by their name (Bivouac, Bivacco, Biwak, Refuge, Rifugio, Abri);
+- springs, climbing crags and grades, passes (`mountain_pass`), summit crosses;
+- `trail_visibility`, via ferrata grades;
+- a way to tell a mountain shelter from a bus shelter (unnamed shelters wait for z15);
+- peak importance (`rank`/prominence): peaks are thinned by elevation.
 
 ## Interaction (hover / tap)
-- Invisible hit layers on `openmaptiles`: a `circle` layer for `mountain_peak` points and the outdoor `poi` subclasses (`circle-opacity: 0`, radius ~10 px, under the app overlays). Circles are not removed by label collision, so peaks whose label is hidden stay tappable.
-- Popup with `name` (UI language), `ele`, type, OSM link. Feature id: `osm_id = floor(id/10)`, `id % 10` → 1 node, 2 way, 3 relation.
-- Hover highlight with `setFeatureState({ source: 'openmaptiles', sourceLayer, id }, { hover: true })`, driving `icon-opacity`/`text-color` (paint properties only).
-- Integrator markers (c2c) stay on top: handlers check their layer first, then OSM POIs. The demo exposes this as the `isC2cMarkerAt` parameter of `setupInteractions`.
-- Limit: tiles contain all named peaks only from z13 (thinned by `rank` below); huts and other POIs only exist from z14.
-- Language: the app sets the `name:xx` key from the UI language (`coalesce(name:<lang>, name)`) on all label layers when it loads the style, and can switch at runtime. See [`camptopo-demo/language.js`](../camptopo-demo/language.js).
+
+- Invisible hit layers on the style's own source and filters: a `circle` per point layer. Circles are not removed by
+  label collision, so peaks whose label is hidden stay tappable.
+- Popup with name (UI language), elevation, SAC difficulty and an OSM link. In these tiles the feature id is the OSM id
+  and `nwr` (`n`/`w`/`r`) its type, which is how cartes.app reads them. No link without `nwr`, nor for unclassed name
+  points tagged `w` (their Lua profile writes `w` for relations too).
+- Integrator markers (c2c) stay on top: handlers check their layer first (`isC2cMarkerAt` of `setupInteractions`).
+- Language: labels use `name`, or `name:en` for non-Latin names; the app prefixes `name:<lang>`
+  ([`language.js`](../camptopo-demo/language.js)).
+
+## Publishing
+
+[`scripts/build-site.mjs`](../scripts/build-site.mjs) assembles `_site/`: demo at the root, `style/base.json` and its
+sprite, `fonts/`, `vendor/` (MapLibre, maplibre-contour). No CDN. [`pages.yml`](../.github/workflows/pages.yml) rebuilds
+the style, fails if the committed `dist/` is stale, validates and deploys to GitHub Pages. In the published
+`style/base.json`, sprite and glyph URLs are absolute (from `SITE_URL`), so third parties can use it directly; GitHub
+Pages serves it with CORS `*`.
 
 ## Keeping the style patchable
+
 Winter, bike and satellite styles are generated later as **patches on top of `base`**. To keep that cheap:
-- **Stable, descriptive layer ids**, never renamed. Patches and the integrating app's insertion points (`before` ids) depend on them.
-- **Isolate path difficulty colouring** in a few dedicated layers (`road_path_pedestrian`, `road_path_pedestrian_trail`, `road_track` and their tunnel/bridge variants), with a single colour expression per layer: bike (`mtb_scale`) and winter (thin grey) patches become one-line overrides.
-- **No app layers in the JSON** (DEM/hillshade or slopes, contours, markers, hit layers). Add them in code from one idempotent function, re-run on `style.load` (or through `map.setStyle(url, { diff: true, transformStyle })`), so they survive a style switch.
-- **No activity-specific styling in `base`** (e.g. a blue casing on every `bicycle=designated` path belongs to the bike patch).
-- A `metadata` tag on mode-sensitive layers (`"c2c:season": "summer"`) makes patches and audits easy.
+
+- **Stable, descriptive layer ids** ([list](../camptopo-styles/base/README.md#layer-ids)), never renamed.
+- **One colour expression per path layer** (`path`, `track`): bike (`mtb_scale`) and winter (thin grey) patches become
+  one-line overrides.
+- **No app layers in the JSON** (relief, contours, markers, hit layers). Add them in code from one idempotent function,
+  re-run on `style.load`, so they survive a style switch.
+- **No activity-specific styling in `base`** beyond the hidden route overlays.
+- `metadata` marks what patches select: `c2c:season`, `c2c:group`.
 
 ## Risks and fallbacks
+
 | Risk | Likelihood | Mitigation |
 |---|---|---|
-| OFM public instance down/slow/discontinued ("as-is", may stop without notice per its ToS) | Low–medium | The style is schema-compatible: point `sources.openmaptiles.url` to a self-hosted copy of OFM's weekly `planet.pmtiles` (`pmtiles serve` behind a CDN). The URL is a config value (`camptopo-demo/config.js`) |
-| OFM ToS change for heavy users | Low | Same fallback; contact OFM proactively |
-| Mapterhorn outage | Low | Relief degrades gracefully, the basemap still works. Fallback: self-host Mapterhorn PMTiles (Alps extract) |
-| Fonts/sprite paths served by OFM change | Low | The `ofm_f384` sprite path is versioned. If it breaks, mirror sprite and glyphs to our hosting |
-| Label collisions hide peaks/huts | High (initially) | `symbol-sort-key`, lower place-label priority, tune per test area |
+| cartes.app's server down, slow or changed (no SLA) | Medium | Cache in production; long-lived copies of the areas that matter; ultimately run their open pipeline ourselves |
+| Schema change in their tiles | Medium (it moves) | The style validates but layers go empty: check the reference views; tell them we depend on the schema |
+| Agreement withdrawn or load too high | Low | Cache first; same fallback |
+| Mapterhorn outage | Low | Relief degrades gracefully, the basemap still works. Fallback: self-host Mapterhorn PMTiles |
+| Label collisions hide peaks/huts | Medium | Layer order, `symbol-sort-key`, variable anchors; tune on the reference views |

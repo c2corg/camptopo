@@ -1,6 +1,7 @@
 # Prior art and references
 
-Reviewed 2026-12-13. Rule: copy what is useful, depend on none, and mind licences.
+Reviewed 2026-12-13, when camptopo was still a fork of OpenFreeMap's Liberty; it is now **derived from
+[cartes.app](#cartesapp)**, and mentions of Liberty or OFM below are about that earlier choice. Rule: mind licences.
 
 ## dobrovolsky/outdoor-tiles
 [github.com/dobrovolsky/outdoor-tiles](https://github.com/dobrovolsky/outdoor-tiles), reviewed at commit `58cce82` (2026-10-02). MIT; 1 author, 5 commits at the time of review.
@@ -42,23 +43,27 @@ Its real contribution is **the low-zoom data that OFM lacks** (paths z10–12, P
 8. **Licence trap**: its trail-shield sprite generator (`tools/waymarked-sprite`) is GPL-3.0. Don't copy it; the rest is MIT.
 
 ## cartes.app
-[cartes.app](https://cartes.app) ([codeberg.org/cartes/web](https://codeberg.org/cartes/web), **AGPL-3.0**; reviewed at `5717e74`, 2026-12-12). A general French web map app whose `outdoors` style has the most complete mountain/outdoor POI rendering we know of at low zoom.
+[cartes.app](https://cartes.app) ([codeberg.org/cartes/web](https://codeberg.org/cartes/web), **AGPL-3.0**; reviewed at
+`5717e74`, 2026-12-12). A general French web map app whose `outdoors` style has the most complete mountain/outdoor
+rendering we know of. **camptopo `base` is derived from it** (from a snapshot of the compiled style,
+[`upstream/`](../camptopo-styles/base/upstream)) and uses its tiles **with their agreement**; hence this repo's AGPL-3.0
+licence. Thank you.
 
-**Tiles: it does not use OpenFreeMap.** It builds its own planet tiles with Tilemaker and a modified OpenMapTiles Lua profile (`process-openmaptiles.lua`, in their server repo), stored as PMTiles and served as zxy tiles in **MLT** encoding by `pmtiles serve` (`serveur.cartes.app`) (`base.ts`: "We're not really using openmaptiles anymore, but a modified version of it"). Other sources: `h3-landcover` (z≤9), bathymetry, MODIS fires. Max zoom 14 ("Tilemaker won't create tiles at more than z14").
+**Tiles: its own.** Planet tiles built with Tilemaker and a modified OpenMapTiles Lua profile
+([cartes/serveur](https://codeberg.org/cartes/serveur)), served as zxy tiles in **MLT** encoding (`serveur.cartes.app`).
+Other sources: `h3-landcover` (z≤9), `bathymetry`, fires. Max zoom 14. What they contain, compared with OFM:
+[cartes-dot-app-data-inventory.md](./cartes-dot-app-data-inventory.md).
 
-Why it shows more mountain detail at low zoom: its tiles, **not reproducible on OFM alone** (details and live-tile measurements in [cartes-dot-app-data-inventory.md](./cartes-dot-app-data-inventory.md)):
-- a `mountain` layer with peaks, saddles, cliffs, ridges, **crevasses**, valleys and caves from z11 (OFM: `mountain_peak`, cliffs only from z13);
-- a `route` layer (hiking/MTB/bicycle/ski route relations, `sac_scale`, piste difficulty) from z9–11, and `sac_scale` on `transportation`, with paths already at z11–12 (OFM: z13);
-- `landcover.leaf_type` (needleleaved / broadleaved), used for forest colour, a 0.2-opacity **tree-type fill pattern** (`Wood symbols`) and individual trees.
-- Huts, shelters and water are **z14 in their tiles too**. The `outdoors` variant only shifts a generic POI zoom ladder (`poiOpacity()`, a `step` on zoom) one zoom earlier; `mz` is set on parks only.
+What we took: the landcover colours and layering (forests by `leaf_type`, rock, glaciers), low-zoom land cover and
+bathymetry, roads and boundaries, peak labels, the name fallback, the glyphs. What we changed:
+[ARCHITECTURE.md](./ARCHITECTURE.md#the-style-build).
 
-Reusable ideas (not code):
-- **Icon set**: 313 SVGs in `public/icons` (custom Inkscape drawings, Maki, Temaki, OSMAnd), loaded into the map at runtime (`addMapIcons`), not as a sprite; icon name = `cartesapp-<subclass>` then `<class>`. Includes `refuge-montagne`, `shelter`, `climbing(_adventure)`, `cave_entrance`, `viewpoint`, `needleleaved`, `tree`. Mixed licences: check each icon before reuse.
-- The POI zoom ladder (`base.ts`, `poiOpacity`), the outdoors colour map (`colorMapOutdoors`: wood `hsl(130,90%,40%)`, needle `hsl(130,90%,25%)`, rock `hsl(45,20%,90%)`, glacier/snow `hsl(180,100%,95%)`), the nameExpression language fallback.
-- Their `nature` style is a fork of MapTiler topo-v2 on MapTiler tiles: not usable.
-- Discussions: [#1239 outdoor rendering](https://codeberg.org/cartes/web/issues/1239), [#1183 contributing on tiles and styles](https://codeberg.org/cartes/web/issues/1183), [#1122 icons](https://codeberg.org/cartes/web/issues/1122).
+**Not taken: the icons.** 313 SVGs in `public/icons` (custom drawings, Maki, Temaki, OSMAnd) loaded at runtime, with
+mixed licences: check each one before any reuse.
 
-**Licence**: AGPL-3.0 means copying code or a derived style into this repo (or serving it) carries AGPL obligations. Treat it as a design reference; ask the authors if we want to reuse the style or icons.
+Discussions worth following, and places to contribute back: [#1239 outdoor
+rendering](https://codeberg.org/cartes/web/issues/1239), [#1183 contributing on tiles and
+styles](https://codeberg.org/cartes/web/issues/1183), [#1122 icons](https://codeberg.org/cartes/web/issues/1122).
 
 ## Other styles reviewed (2026-12-13)
 | Project | Base / tiles | Useful for us | Limits |
@@ -80,19 +85,19 @@ Data and grids (generated by `camptopo-tools`, gitignored) were in `camptopo-too
 | Native mountain items | none | rock/scree (+pattern z13), glacier + outline, paths z12, tracks, cable car z13, peaks with `ele`. **Missing**: cliffs (filtered out), saddles (peak icon), hut/viewpoint/spring/shelter/climbing layers (accommodation only z17), peaks lose collisions to place labels |
 | Look under hillshade | flat, pale | saturated forest green + tree pattern: needs re-toning |
 
-Switching would mean rewriting ~70% of `camptopo-styles/base/build-style.mjs` (hooks into ~22 Liberty ids) and would only save rock, glacier outline, aerialways, peaks and paths, which `base` already has. **Take from OMT**: the icons (CC0), the scree/rock patterns, the glacier outline and the cable-car dash recipe. The `ogis.org/basemap` copy is a recoloured dark theme, not stock OMT. Revisit only if the Liberty fork ends up re-creating most of the OMT style.
+Switching from Liberty would have meant rewriting ~70% of the build script of that time (hooks into ~22 Liberty ids) and would only save rock, glacier outline, aerialways, peaks and paths, which `base` already has. **Take from OMT**: the icons (CC0), the scree/rock patterns, the glacier outline and the cable-car dash recipe. The `ogis.org/basemap` copy is a recoloured dark theme, not stock OMT. Revisit only if the Liberty fork ends up re-creating most of the OMT style.
 
 ## References
 - outdoor-tiles (MIT; hillshade paint, `addContours()` and `poiPopupContent()` in `demo/demo.js`, Planetiler schemas): <https://github.com/dobrovolsky/outdoor-tiles>
 - routenbuch-maps outdoor style (BSD-3; cliff ticks, rock/glacier paint): <https://gitlab.com/routenbuch/routenbuch-maps/-/blob/main/styles/outdoor.json>
 - OpenGIS Outdoors (**no licence**; satellite blend reference): <https://github.com/OpenGIS/outdoors>
-- cartes.app (AGPL-3.0): <https://codeberg.org/cartes/web> (`app/styles/base.ts`, `public/icons`)
+- cartes.app (AGPL-3.0): <https://codeberg.org/cartes/web> (`app/styles/`), tiles <https://codeberg.org/cartes/serveur>
 - Mapbox Outdoors: <https://www.mapbox.com/maps/outdoors>
 - OpenFreeMap: <https://openfreemap.org/quick_start/> · ToS <https://openfreemap.org/tos/> · styles <https://github.com/hyperknot/openfreemap-styles>
 - OpenMapTiles schema: <https://openmaptiles.org/schema/> (layers `mountain_peak`, `landcover`, `transportation`, `poi`)
 - Mapterhorn: <https://mapterhorn.com/data-access/> (TileJSON `https://tiles.mapterhorn.com/tilejson.json`, terrarium, 512 px)
 - maplibre-contour: <https://github.com/onthegomap/maplibre-contour>
 - Maputnik: <https://maputnik.github.io/editor> (`?style=<url of our json>`)
-- spreet (sprite builder): <https://github.com/flother/spreet>
+- resvg-js (sprite rendering): <https://github.com/thx/resvg-js>
 - gpx.studio Liberty Topo: <https://github.com/gpxstudio/styles/blob/main/liberty-topo.json> (MIT + CC BY 4.0 design); app wiring in `gpx.studio/website/src/lib/components/map/style.ts` (anchor layers, overlays) and `src/lib/data/layers.ts` (`mapterhornHillshade` overlay, `terrainSources`); its `poi_peak_rank1_m` layer is a ready starting point for peak labels
 - Inspiration only: osm-liberty-topo <https://github.com/nst-guide/osm-liberty-topo> (peak/saddle/spring layer definitions; stale since 2020), OpenTopoMap vector style, cartes.app hiking layers (see its section above)

@@ -1,4 +1,5 @@
 #!/bin/sh
-# One-time setup: node deps + headless Chromium. Python needs: mapbox-vector-tile, Pillow (python3 -m pip install ...)
-cd "$(dirname "$0")" && npm install --no-audit --no-fund && npx playwright install chromium-headless-shell
-python3 -c "import mapbox_vector_tile, PIL" || echo "missing python deps: python3 -m pip install --user mapbox-vector-tile pillow"
+# One-time setup: node deps. `render` also needs Playwright and its Chromium (`npm ci && npx playwright install
+# chromium` at the repository root); `refs` and `compare` need Pillow.
+cd "$(dirname "$0")" && npm ci --no-audit --no-fund
+python3 -c "import PIL" || echo "missing Python dependency: python3 -m pip install --user pillow"

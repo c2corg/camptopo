@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="8" height="14" viewBox="0 0 8 14">
+  <!-- the line runs along the middle; the top of a line pattern is the right of the way: OSM's lower side of a cliff -->
+  <path d="M0 6h8v2H0Z" fill="#4f4038"/>
+  <path d="M2.2 6 4 1.5 5.8 6Z" fill="#4f4038"/>
+</svg>

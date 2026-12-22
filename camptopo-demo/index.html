@@ -4,37 +4,57 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>camptopo demo — base style</title>
-  <link rel="stylesheet" href="./node_modules/maplibre-gl/dist/maplibre-gl.css" />
+  <meta name="description" content="camptopo base: a MapLibre style for hiking, ski touring, climbing and mountain biking." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 13 6 3l3 6 2-3 4 7z' fill='%23a5281b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./vendor/maplibre-gl/maplibre-gl.css" />
   <link rel="stylesheet" href="./style.css" />
   <script type="importmap">
     { "imports": {
-      "maplibre-gl": "./node_modules/maplibre-gl/dist/maplibre-gl.mjs",
-      "maplibre-contour": "./node_modules/maplibre-contour/dist/index.mjs"
+      "maplibre-gl": "./vendor/maplibre-gl/maplibre-gl.mjs",
+      "maplibre-contour": "./vendor/maplibre-contour/index.mjs"
     } }
   </script>
 </head>
 <body>
-  <div id="map"></div>
-  <div id="panel">
-    <b>camptopo · base</b>
-    <label>Relief
-      <select id="relief">
-        <option value="shadows">shadows</option>
-        <option value="slopes">slopes (IGN FR)</option>
-        <option value="both">shadows + slopes</option>
-        <option value="none">none</option>
-      </select>
-    </label>
-    <label>Language
-      <select id="lang">
-        <option>fr</option><option>en</option><option>de</option><option>it</option><option>es</option><option value="local">local</option>
-      </select>
-    </label>
-    <label><input type="checkbox" id="contours" checked /> Contours</label>
-    <label><input type="checkbox" id="terrain" /> 3D terrain</label>
-    <div id="views"></div>
-    <div id="status"></div>
-  </div>
+  <div id="map" role="region" aria-label="Map"></div>
+  <button type="button" id="open" aria-controls="panel" aria-expanded="false">
+    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 2 1 7l9 5 9-5zm-9 9 9 5 9-5m-18 4 9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    <span>Layers</span>
+  </button>
+  <aside id="panel" aria-label="Map options">
+    <header>
+      <h1>camptopo <span>base</span></h1>
+      <button type="button" id="close" aria-label="Close the panel">×</button>
+    </header>
+    <fieldset>
+      <legend>Relief</legend>
+      <div class="segmented" id="relief">
+        <label><input type="radio" name="relief" value="shadows" /><span>Shadows</span></label>
+        <label><input type="radio" name="relief" value="slopes" /><span title="IGN, France only">Slopes</span></label>
+        <label><input type="radio" name="relief" value="both" /><span>Both</span></label>
+        <label><input type="radio" name="relief" value="none" /><span>None</span></label>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="contours" /> Contours</label>
+        <label class="check"><input type="checkbox" id="terrain" /> 3D terrain</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Route overlays</legend>
+      <div class="chips" id="overlays"></div>
+    </fieldset>
+    <label class="field">Labels <select id="lang"></select></label>
+    <fieldset>
+      <legend>Go to</legend>
+      <div class="chips" id="views"></div>
+    </fieldset>
+    <details id="legend-box">
+      <summary>Legend</summary>
+      <ul id="legend"></ul>
+    </details>
+    <a id="compare" href="https://cartes.app/?style=outdoors" target="_blank" rel="noopener">Compare with cartes.app ↗</a>
+  </aside>
+  <p id="error" role="alert" hidden></p>
   <script type="module" src="./main.js"></script>
 </body>
 </html>

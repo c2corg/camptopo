@@ -1,43 +1,35 @@
 # camptopo-tools
 
-CLI for agents to inspect/compare MapLibre style output for one map tile (no live browser needed).
-Everything writes to `out/<preset-or-z_x_y>/` (gitignored).
+CLI for agents to inspect the tiles and compare style output for one map tile, without a live browser.
+Everything writes to `out/<preset or z_x_y>/` (gitignored).
 
-## Setup (already done here)
-- Python 3 with `mapbox-vector-tile` and `Pillow` (else `python3 -m pip install mapbox-vector-tile pillow`).
-- `./setup.sh` runs `npm install` (maplibre-gl 6, playwright) and `npx playwright install chromium-headless-shell`.
-  Rendering = headless Chromium + SwiftShader WebGL + maplibre-gl, waits for map `idle`.
+## Setup
+
+- `./setup.sh` installs the Node dependencies (MLT and MVT decoders, maplibre-gl).
+- `render` and `compare` also need Playwright and its Chromium: `npm ci && npx playwright install chromium` at the
+  repository root. `refs` and `compare` need Pillow (`python3 -m pip install --user pillow`).
 
 ## Tile input (all commands)
-`z/x/y` (XYZ; add `--tms` if y is TMS) | `--lat L --lon L --zoom Z` | `--preset NAME`
+
+`z/x/y` (XYZ; add `--tms` if y is TMS), `--lat L --lon L --zoom Z`, or `--preset NAME`.
 Presets (`./camptopo presets`): chamonix, berarde, sella, gavarnie, khumbu (z11), beuil.
-A "tile" = the 512-css-px MapLibre view centred on the XYZ tile centre at zoom Z (exactly the tile footprint).
+A "tile" is the 512 px MapLibre view centred on the XYZ tile centre at zoom Z, so exactly the tile's footprint.
 
 ## Commands
+
+```sh
+./camptopo vector  --preset chamonix [--layers mountain,poi] [--json] [--geojson] [--source {z}/{x}/{y}-template]
+./camptopo render  --preset chamonix --style URL-or-file.json [--size 1024] [--force]
+./camptopo refs    --preset chamonix [--refs osm,opentopomap,esri,ign,swisstopo] [--size 512]
+./camptopo compare --preset chamonix --style ../camptopo-styles/base/dist/base.json [--refs ...] [--cols N]
 ```
-./camptopo vector  --preset chamonix [--layers mountain_peak,poi] [--json] [--geojson] [--source TILEJSON_URL | {z}/{x}/{y} template]
-./camptopo render  --preset chamonix --style liberty|URL|file.json [--size 1024] [--force]
-./camptopo refs    --preset chamonix [--refs osm,opentopomap,esri,liberty,ign,swisstopo] [--size 512]
-./camptopo compare --preset chamonix --style ../camptopo-styles/base/dist/base.json [--style other.json] [--refs ...] [--cols N]
-```
-Outputs: `vector-summary-z*.json`, `vector-z*.geojson` (lon/lat, `_layer` property), `style-<name>-z*.png`,
-`ref-<key>-z*.png`, `compare-z*.png` (labelled grid; the one to view).
-`vector` summary: per source-layer feature count, geometry types, class/subclass counts, attribute keys
-(`name:*` collapsed), numeric min/max (`ele`, `rank`, ...).
-Default refs: osm, opentopomap, esri + Liberty render. `ign` (Plan IGN v2) covers France only, `swisstopo` Switzerland only.
 
-Verified on chamonix: `./camptopo vector --preset chamonix --geojson` and
-`./camptopo compare --preset chamonix --style ../camptopo-styles/base/liberty-orig.json --refs osm,opentopomap,esri,liberty,ign`,
-and with the `base` style (relative sprite URL): `./camptopo compare --preset chamonix --style ../camptopo-styles/base/dist/base.json --refs opentopomap,esri,liberty`.
+- `vector` reads cartes.app's planet tiles (MLT, up to z14) by default; other tiles with `--source`, e.g.
+  `https://serveur.cartes.app/zxy/h3-landcover/{z}/{x}/{y}.mvt`. Per source-layer: feature count, geometry types,
+  class/subclass counts, attribute keys, numeric ranges. `--geojson` exports the features (lon/lat, `_layer`).
+- `render` draws the style JSON only: no layers added by an app (relief, contours). It exits 1 and lists the errors on
+  style or tile failures.
+- `refs` fetches reference rasters (`ign` covers France only, `swisstopo` Switzerland only).
 
-Local style files: relative `sprite`/`glyphs`/source URLs are served by the renderer. Root-relative ones (`/sprites/camptopo`)
-resolve against the parent of the style's folder (static-site layout); override with `node render.mjs ... --root <dir>`.
-
-## Limitations
-- OFM needs a User-Agent (always sent). Reference tiles are cached in `out/cache/` and fetched 0.3 s apart:
-  tiles at z+1 (4 per ref at 512 px; 16 at 1024, capped at z+2). Not for bulk use.
-- `render` exits 1 and lists map errors + failed requests on style/tile errors; a hard source failure waits for the
-  90 s idle timeout first. In `compare`, a failed style panel is omitted unless `--force`.
-- Only the style JSON is rendered: no app-added layers (contours, anchors). Raster-DEM sources in the JSON are fetched live.
-- OFM tiles stop at z14; `vector` does not overzoom.
-- SwiftShader output: slow-ish; text may differ slightly from GPU rendering.
+Third-party tiles are cached on disk (`out/cache/` and the repository's `.tilecache/`): the tools are for looking at a
+few places, not for bulk use. SwiftShader output is slow-ish, and text may differ slightly from GPU rendering.

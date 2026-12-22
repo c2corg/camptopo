@@ -1,70 +1,121 @@
+// Hover highlights and tap/click popups on what one looks for in the mountains.
 import * as maplibregl from 'maplibre-gl'
 
-const HIT_PEAKS = 'c2c-hit-peaks'
-const HIT_POI = 'c2c-hit-poi'
-const HIT = [HIT_PEAKS, HIT_POI]
-const OUTDOOR = ['alpine_hut', 'wilderness_hut', 'shelter', 'camp_site', 'campsite', 'drinking_water', 'spring', 'viewpoint', 'climbing', 'climbing_adventure']
+// Point symbols of the style that are clickable, with the label shown in the popup. Order = priority when overlapping.
+const POINTS = {
+  'poi-hut': 'Mountain hut',
+  'poi-bivouac': 'Bivouac or hut (recognised by its name)',
+  'poi-shelter': 'Shelter',
+  'poi-campsite': 'Campsite',
+  'mountain-peak': 'Peak',
+  'mountain-saddle': 'Saddle / pass',
+  'poi-climbing': 'Climbing',
+  'poi-viewpoint': 'Viewpoint',
+  'poi-water': 'Drinking water',
+  'poi-cave': 'Cave',
+  'poi-station': 'Train station',
+  guidepost: 'Guidepost',
+  'label-rock': 'Rock',
+}
+// Lines are picked where they are drawn
+const LINES = { 'via-ferrata': 'Via ferrata', path: 'Path', track: 'Track', aerialway: 'Lift' }
+const HIT = (id) => `c2c-hit-${id}`
+const HIGHLIGHT = 'c2c-highlight'
 
-/** Invisible hit layers (§4.6): circles are never removed by label collision. Idempotent. */
+/**
+ * Invisible circles with the same data and filter as the style's symbols: unlike labels they are never removed by
+ * collision, so a peak whose name is hidden stays tappable. Plus a ring for the hovered one. Idempotent.
+ */
 export function addHitLayers(map) {
-  const paint = { 'circle-opacity': 0, 'circle-radius': 10 }
-  if (!map.getLayer(HIT_PEAKS)) map.addLayer({
-    id: HIT_PEAKS, type: 'circle', source: 'openmaptiles', 'source-layer': 'mountain_peak', minzoom: 9,
-    filter: ['match', ['get', 'class'], ['peak', 'volcano', 'saddle'], true, false], paint,
-  }, 'c2c-overlays')
-  if (!map.getLayer(HIT_POI)) map.addLayer({
-    id: HIT_POI, type: 'circle', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 14,
-    filter: ['match', ['get', 'subclass'], OUTDOOR, true, false], paint,
-  }, 'c2c-overlays')
+  const layers = map.getStyle().layers
+  for (const id of Object.keys(POINTS)) {
+    const l = layers.find((x) => x.id === id)
+    if (!l || map.getLayer(HIT(id))) continue
+    map.addLayer({
+      id: HIT(id), type: 'circle', source: l.source, 'source-layer': l['source-layer'],
+      minzoom: id === 'mountain-peak' ? 10 : (l.minzoom ?? 0), ...(l.filter ? { filter: l.filter } : {}),
+      paint: { 'circle-opacity': 0, 'circle-radius': 9 },
+    }, 'c2c-overlays')
+  }
+  if (!map.getSource(HIGHLIGHT)) map.addSource(HIGHLIGHT, { type: 'geojson', data: empty() })
+  if (!map.getLayer(HIGHLIGHT)) {
+    map.addLayer({
+      id: HIGHLIGHT, type: 'circle', source: HIGHLIGHT,
+      paint: { 'circle-radius': 13, 'circle-color': 'rgba(232, 89, 12, 0.14)', 'circle-stroke-color': '#e8590c', 'circle-stroke-width': 2 },
+    })
+  }
 }
 
-export function osmLink(id) {
-  if (id === undefined) return null
-  const n = Number(id)
-  const type = ['', 'node', 'way', 'relation'][n % 10]
-  return type ? `https://www.openstreetmap.org/${type}/${Math.floor(n / 10)}` : null
+const empty = () => ({ type: 'FeatureCollection', features: [] })
+const OSM_TYPES = { n: 'node', w: 'way', r: 'relation' }
+
+/**
+ * The tiles keep the OSM id as feature id, and its type in `nwr` (how cartes.app itself reads them). No link when
+ * `nwr` is absent (merged lines), nor for the class-less name points, which are tagged "w" even when they come from
+ * a relation.
+ */
+export function osmLink(feature) {
+  const { nwr, class: cls, subclass } = feature.properties
+  const type = OSM_TYPES[nwr]
+  if (!type || !Number.isSafeInteger(feature.id) || feature.id <= 0) return null
+  if (nwr === 'w' && feature.sourceLayer === 'poi' && !cls && !subclass) return null
+  return `https://www.openstreetmap.org/${type}/${feature.id}`
 }
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const escape = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
-export function popupHtml(f, lang) {
-  const p = f.properties
-  const name = (lang !== 'local' && p[`name:${lang}`]) || p.name || '(unnamed)'
-  const type = p.subclass ?? p.class
-  const link = osmLink(f.id)
-  const ele = p.ele !== undefined ? `<div>Elevation: <b>${esc(p.ele)} m</b></div>` : ''
-  return `<h4>${esc(name)}</h4><div>${esc(type ?? f.sourceLayer)}</div>${ele}` +
-    (link ? `<div><a href="${link}" target="_blank" rel="noopener">OpenStreetMap</a></div>` : '')
+export function popupHtml(feature, kind, lang) {
+  const p = feature.properties
+  const name = (lang !== 'local' && p[`name:${lang}`]) || p.name
+  const facts = [
+    p.ele !== undefined && `Elevation <b>${escape(p.ele)} m</b>`,
+    p.sac_scale && `Difficulty <b>SAC ${escape(p.sac_scale)}</b>`,
+    p.ref && !name && escape(p.ref),
+    p.access === 'private' && 'Private',
+  ].filter(Boolean)
+  const link = osmLink(feature)
+  return [
+    `<h4>${escape(name || kind)}</h4>`,
+    name ? `<div class="kind">${escape(kind)}</div>` : '',
+    ...facts.map((f) => `<div>${f}</div>`),
+    link ? `<a href="${link}" target="_blank" rel="noopener">See on OpenStreetMap</a>` : '',
+  ].join('')
 }
 
 export function setupInteractions(map, getLang, isC2cMarkerAt = () => false) {
-  const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, maxWidth: '240px' })
-  let hovered = null
-  const clearHover = () => {
-    if (hovered) map.setFeatureState(hovered, { hover: false })
-    hovered = null
-  }
-  const pick = (e) => {
-    if (isC2cMarkerAt(e)) return undefined // c2c markers win (checked first)
-    const layers = HIT.filter((id) => map.getLayer(id))
-    const r = 10
-    const feats = map.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], { layers })
-    // POIs (huts…) before peaks when overlapping
-    return feats.find((f) => f.layer.id === HIT_POI) ?? feats[0]
-  }
-  const show = (e) => {
-    const f = pick(e)
-    clearHover()
-    if (!f) { popup.remove(); map.getCanvas().style.cursor = ''; return }
-    map.getCanvas().style.cursor = 'pointer'
-    if (f.id !== undefined) {
-      hovered = { source: 'openmaptiles', sourceLayer: f.sourceLayer, id: f.id }
-      map.setFeatureState(hovered, { hover: true })
+  const popup = new maplibregl.Popup({ offset: 12, maxWidth: '260px', focusAfterOpen: false })
+  const pick = (point) => {
+    if (isC2cMarkerAt(point)) return undefined // the integrator's markers win
+    const box = [[point.x - 6, point.y - 6], [point.x + 6, point.y + 6]]
+    for (const [ids, layerId] of [[POINTS, HIT], [LINES, (id) => id]]) {
+      const layers = Object.keys(ids).map(layerId).filter((id) => map.getLayer(id))
+      const found = map.queryRenderedFeatures(box, { layers })
+      if (!found.length) continue
+      const rank = (f) => Object.keys(ids).findIndex((id) => layerId(id) === f.layer.id)
+      const feature = found.sort((a, b) => rank(a) - rank(b))[0]
+      return { feature, kind: Object.values(ids)[rank(feature)] }
     }
-    popup.setLngLat(f.geometry.type === 'Point' ? (f.geometry.coordinates) : e.lngLat)
-      .setHTML(popupHtml(f, getLang())).addTo(map)
   }
-  map.on('mousemove', (e) => show(e))
-  map.on('click', (e) => show(e))
+  const highlight = (feature) => {
+    const data = feature?.geometry.type === 'Point'
+      ? { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: feature.geometry, properties: {} }] }
+      : empty()
+    map.getSource(HIGHLIGHT)?.setData(data)
+  }
+  let hovered = null
+  map.on('mousemove', (e) => {
+    const feature = pick(e.point)?.feature
+    map.getCanvas().style.cursor = feature ? 'pointer' : ''
+    const key = feature ? `${feature.layer.id}/${feature.id}/${feature.properties.name}` : null
+    if (key !== hovered) highlight(feature)
+    hovered = key
+  })
+  map.on('click', (e) => {
+    const hit = pick(e.point)
+    if (!hit) return popup.remove()
+    const { feature, kind } = hit
+    popup.setLngLat(feature.geometry.type === 'Point' ? feature.geometry.coordinates : e.lngLat)
+      .setHTML(popupHtml(feature, kind, getLang())).addTo(map)
+  })
   return popup
 }

@@ -2,11 +2,12 @@
 //   node render.mjs --style <url|file> --z Z --x X --y Y --size 512 --ratio 1 --out file.png [--root <dir for "/..." URLs of a local style>]
 // The map is centred on the tile centre at zoom Z with a 512 css-px viewport, i.e. it shows
 // exactly the 512-px-tile footprint (z/x/y). --size sets the output px (pixelRatio = size/512).
-import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+// Playwright and the on-disk cache of third-party tiles, shared with the tests
+import { launch, openPage } from '../tests/browser.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const a = {};
@@ -33,6 +34,7 @@ const dist = path.join(here, 'node_modules/maplibre-gl/dist');
 const html = `<!doctype html><link rel=stylesheet href="/dist/maplibre-gl.css"><style>body{margin:0}#map{width:512px;height:512px}</style>
 <div id=map></div><script type=module>
 import * as maplibregl from '/dist/maplibre-gl.mjs';
+maplibregl.setWorkerUrl('/dist/maplibre-gl-worker.mjs');
 window.maplibregl = maplibregl; window.__ready = true;
 </script>`;
 const server = http.createServer((req, res) => {
@@ -74,15 +76,10 @@ if (webRoot) {
   }
 }
 
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await launch();
 let code = 0;
 try {
-  const ctx = await browser.newContext({ viewport: { width: 512, height: 512 }, deviceScaleFactor: size / 512, userAgent: 'camptopo-tools/0.1' });
-  const page = await ctx.newPage();
-  const failures = [], errors = [];
-  page.on('response', (r) => { if (r.status() >= 400) failures.push(`${r.status()} ${r.url()}`); });
-  page.on('requestfailed', (r) => failures.push(`FAILED ${r.url()} ${r.failure()?.errorText}`));
-  page.on('pageerror', (e) => errors.push(String(e)));
+  const { page, problems } = await openPage(browser, { viewport: { width: 512, height: 512 }, deviceScaleFactor: size / 512 });
   await page.goto(`http://127.0.0.1:${port}/`);
   await page.waitForFunction(() => window.__ready, null, { timeout: 30000 });
   const result = await page.evaluate(({ style, lon, lat, z, timeout }) => new Promise((resolve) => {
@@ -96,11 +93,9 @@ try {
     // idle fires once style + tiles are loaded and rendering has settled
     map.once('idle', () => { clearTimeout(timer); resolve({ errs }); });
   }), { style, lon, lat, z, timeout });
-  const real = failures.filter((f) => !f.includes('127.0.0.1'));
   if (result.timeout) { console.error('ERROR: map did not reach idle within timeout'); code = 1; }
-  if (result.errs.length || real.length || errors.length) {
-    console.error('Map errors:\n  ' + [...result.errs, ...errors].join('\n  '));
-    console.error('Failed requests:\n  ' + real.join('\n  '));
+  if (result.errs.length || problems.length) {
+    console.error('Map errors:\n  ' + [...result.errs, ...problems].join('\n  '));
     code = 1;
   }
   if (code === 0 || a.force) {

@@ -1,58 +1,275 @@
 {
-  "alpine_hut": {
-    "height": 30,
-    "pixelRatio": 2,
-    "width": 30,
-    "x": 0,
-    "y": 0
-  },
-  "climbing": {
-    "height": 30,
-    "pixelRatio": 2,
-    "width": 30,
-    "x": 0,
-    "y": 30
-  },
-  "saddle": {
-    "height": 30,
-    "pixelRatio": 2,
-    "width": 30,
-    "x": 30,
-    "y": 0
-  },
-  "shelter": {
-    "height": 30,
-    "pixelRatio": 2,
-    "width": 30,
-    "x": 30,
-    "y": 30
-  },
-  "spring": {
-    "height": 30,
-    "pixelRatio": 2,
-    "width": 30,
-    "x": 60,
-    "y": 0
-  },
-  "viewpoint": {
-    "height": 30,
-    "pixelRatio": 2,
-    "width": 30,
-    "x": 60,
-    "y": 30
-  },
-  "water_point": {
-    "height": 30,
-    "pixelRatio": 2,
-    "width": 30,
-    "x": 90,
-    "y": 0
-  },
-  "wilderness_hut": {
-    "height": 30,
-    "pixelRatio": 2,
-    "width": 30,
-    "x": 90,
-    "y": 30
-  }
+ "airport": {
+  "x": 180,
+  "y": 98,
+  "width": 30,
+  "height": 30,
+  "pixelRatio": 2
+ },
+ "alpine-hut": {
+  "x": 442,
+  "y": 0,
+  "width": 42,
+  "height": 42,
+  "pixelRatio": 2
+ },
+ "bar": {
+  "x": 406,
+  "y": 98,
+  "width": 26,
+  "height": 26,
+  "pixelRatio": 2
+ },
+ "bivouac": {
+  "x": 0,
+  "y": 98,
+  "width": 42,
+  "height": 42,
+  "pixelRatio": 2
+ },
+ "bus": {
+  "x": 336,
+  "y": 142,
+  "width": 24,
+  "height": 24,
+  "pixelRatio": 2
+ },
+ "cafe": {
+  "x": 434,
+  "y": 98,
+  "width": 26,
+  "height": 26,
+  "pixelRatio": 2
+ },
+ "campsite": {
+  "x": 44,
+  "y": 98,
+  "width": 32,
+  "height": 32,
+  "pixelRatio": 2
+ },
+ "castle": {
+  "x": 462,
+  "y": 98,
+  "width": 26,
+  "height": 26,
+  "pixelRatio": 2
+ },
+ "cave": {
+  "x": 276,
+  "y": 98,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "climbing": {
+  "x": 78,
+  "y": 98,
+  "width": 32,
+  "height": 32,
+  "pixelRatio": 2
+ },
+ "dot": {
+  "x": 426,
+  "y": 142,
+  "width": 12,
+  "height": 12,
+  "pixelRatio": 2
+ },
+ "drinking-water": {
+  "x": 212,
+  "y": 98,
+  "width": 30,
+  "height": 30,
+  "pixelRatio": 2
+ },
+ "fuel": {
+  "x": 0,
+  "y": 142,
+  "width": 26,
+  "height": 26,
+  "pixelRatio": 2
+ },
+ "grocery": {
+  "x": 28,
+  "y": 142,
+  "width": 26,
+  "height": 26,
+  "pixelRatio": 2
+ },
+ "guidepost": {
+  "x": 56,
+  "y": 142,
+  "width": 26,
+  "height": 26,
+  "pixelRatio": 2
+ },
+ "hospital": {
+  "x": 84,
+  "y": 142,
+  "width": 26,
+  "height": 26,
+  "pixelRatio": 2
+ },
+ "information": {
+  "x": 112,
+  "y": 142,
+  "width": 26,
+  "height": 26,
+  "pixelRatio": 2
+ },
+ "lift-station": {
+  "x": 140,
+  "y": 142,
+  "width": 26,
+  "height": 26,
+  "pixelRatio": 2
+ },
+ "lift-tick": {
+  "x": 416,
+  "y": 142,
+  "width": 8,
+  "height": 18,
+  "pixelRatio": 2
+ },
+ "museum": {
+  "x": 168,
+  "y": 142,
+  "width": 26,
+  "height": 26,
+  "pixelRatio": 2
+ },
+ "parking": {
+  "x": 196,
+  "y": 142,
+  "width": 26,
+  "height": 26,
+  "pixelRatio": 2
+ },
+ "pattern-arete": {
+  "x": 306,
+  "y": 98,
+  "width": 20,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "pattern-bare-rock": {
+  "x": 0,
+  "y": 0,
+  "width": 96,
+  "height": 96,
+  "pixelRatio": 2
+ },
+ "pattern-broadleaved": {
+  "x": 196,
+  "y": 0,
+  "width": 80,
+  "height": 80,
+  "pixelRatio": 2
+ },
+ "pattern-cliff": {
+  "x": 328,
+  "y": 98,
+  "width": 16,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "pattern-mixed": {
+  "x": 278,
+  "y": 0,
+  "width": 80,
+  "height": 80,
+  "pixelRatio": 2
+ },
+ "pattern-needleleaved": {
+  "x": 360,
+  "y": 0,
+  "width": 80,
+  "height": 80,
+  "pixelRatio": 2
+ },
+ "pattern-scree": {
+  "x": 98,
+  "y": 0,
+  "width": 96,
+  "height": 96,
+  "pixelRatio": 2
+ },
+ "peak": {
+  "x": 392,
+  "y": 142,
+  "width": 22,
+  "height": 20,
+  "pixelRatio": 2
+ },
+ "peak-major": {
+  "x": 362,
+  "y": 142,
+  "width": 28,
+  "height": 24,
+  "pixelRatio": 2
+ },
+ "pharmacy": {
+  "x": 224,
+  "y": 142,
+  "width": 26,
+  "height": 26,
+  "pixelRatio": 2
+ },
+ "place-of-worship": {
+  "x": 252,
+  "y": 142,
+  "width": 26,
+  "height": 26,
+  "pixelRatio": 2
+ },
+ "restaurant": {
+  "x": 280,
+  "y": 142,
+  "width": 26,
+  "height": 26,
+  "pixelRatio": 2
+ },
+ "saddle": {
+  "x": 346,
+  "y": 98,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shelter": {
+  "x": 112,
+  "y": 98,
+  "width": 32,
+  "height": 32,
+  "pixelRatio": 2
+ },
+ "station": {
+  "x": 244,
+  "y": 98,
+  "width": 30,
+  "height": 30,
+  "pixelRatio": 2
+ },
+ "toilets": {
+  "x": 308,
+  "y": 142,
+  "width": 26,
+  "height": 26,
+  "pixelRatio": 2
+ },
+ "viewpoint": {
+  "x": 146,
+  "y": 98,
+  "width": 32,
+  "height": 32,
+  "pixelRatio": 2
+ },
+ "volcano": {
+  "x": 376,
+  "y": 98,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ }
 }

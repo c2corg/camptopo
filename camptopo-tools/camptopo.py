@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """camptopo-tools: inspect vector tiles, render styles, fetch reference maps, compare. See README.md."""
-import argparse, gzip, io, json, math, os, subprocess, sys, time, urllib.request, urllib.error
+import argparse, gzip, hashlib, json, math, os, subprocess, sys, time, urllib.request, urllib.error
 from collections import Counter, defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-UA = "camptopo-tools/0.1 (agent style-tuning; low volume)"
-OFM_TILEJSON = "https://tiles.openfreemap.org/planet"
-LIBERTY = "https://tiles.openfreemap.org/styles/liberty"
+UA = "camptopo-tools/0.2 (style tuning; low volume)"
+# cartes.app's tiles, used with their agreement: MapLibre Tiles (MLT), up to z14
+PLANET = "https://serveur.cartes.app/zxy/planet/{z}/{x}/{y}.mlt"
 
 PRESETS = {  # name: (zoom, lat, lon)
     "chamonix": (13, 45.88, 6.89), "berarde": (13, 44.93, 6.29), "sella": (13, 46.51, 11.82),
@@ -21,7 +21,7 @@ REFS = {
     "ign": ("IGN Plan v2 (FR only)", "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}"),
     "swisstopo": ("swisstopo (CH only)", "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg"),
 }
-DEFAULT_REFS = ["osm", "opentopomap", "esri"]  # + liberty render
+DEFAULT_REFS = ["osm", "opentopomap", "esri"]
 
 
 def die(msg):
@@ -98,16 +98,22 @@ def tilejson_template(url):
     return tj["tiles"][0]
 
 
-def fetch_vector(source, z, x, y):
-    if z > 14 and "openfreemap" in source: print("note: OFM tiles stop at z14; fetching z14 is the overzoom source", file=sys.stderr)
-    tpl = tilejson_template(source)
-    url = tpl.replace("{z}", str(z)).replace("{x}", str(x)).replace("{y}", str(y))
-    return url, http_get(url)
+def fetch_vector(source, z, x, y, cache):
+    if z > 14 and source == PLANET: die("the planet tiles stop at z14")
+    url = tilejson_template(source).replace("{z}", str(z)).replace("{x}", str(x)).replace("{y}", str(y))
+    cp = os.path.join(cache, hashlib.sha1(url.encode()).hexdigest())
+    if not os.path.exists(cp):
+        data = http_get(url)
+        with open(cp, "wb") as f: f.write(data)
+    with open(cp, "rb") as f: return url, f.read()
 
 
-def decode_tile(data):
-    import mapbox_vector_tile as mvt
-    return mvt.decode(data, default_options={"y_coord_down": True})
+def decode_tile(data, url):
+    if not os.path.isdir(os.path.join(HERE, "node_modules")): die("run ./setup.sh first")
+    kind = "mlt" if url.split("?")[0].endswith(".mlt") else "mvt"
+    r = subprocess.run(["node", os.path.join(HERE, "decode.mjs"), kind], input=data, capture_output=True)
+    if r.returncode: die(r.stderr.decode())
+    return json.loads(r.stdout)
 
 
 def geom_to_lonlat(geom, ext, z, x, y):
@@ -156,8 +162,9 @@ def print_summary(summary, url, z, x, y, nbytes):
 
 def cmd_vector(a):
     z, x, y, name = resolve_tile(a)
-    url, data = fetch_vector(a.source, z, x, y)
-    decoded = decode_tile(data)
+    cache = os.path.join(a.out, "cache"); os.makedirs(cache, exist_ok=True)
+    url, data = fetch_vector(a.source, z, x, y, cache)
+    decoded = decode_tile(data, url)
     summary = summarize(decoded)
     if a.layers: summary = {k: v for k, v in summary.items() if k in a.layers.split(",")}
     d = outdir(a, name)
@@ -179,7 +186,7 @@ def cmd_vector(a):
 
 # ---------- render ----------
 def render_style(style, z, x, y, path, size, force=False):
-    if not os.path.isdir(os.path.join(HERE, "node_modules", "playwright")): die("run ./setup.sh first")
+    if not os.path.isdir(os.path.join(HERE, "node_modules")): die("run ./setup.sh first")
     cmd = ["node", os.path.join(HERE, "render.mjs"), "--style", style, "--z", str(z), "--x", str(x), "--y", str(y), "--size", str(size), "--out", path]
     if force: cmd += ["--force", "1"]
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=HERE)
@@ -189,9 +196,9 @@ def render_style(style, z, x, y, path, size, force=False):
 
 def cmd_render(a):
     z, x, y, name = resolve_tile(a)
-    style = LIBERTY if a.style == "liberty" else a.style
+    style = a.style
     if not style.startswith("http"): style = os.path.abspath(style)
-    label = a.name or ("liberty" if a.style == "liberty" else os.path.splitext(os.path.basename(a.style))[0])
+    label = a.name or os.path.splitext(os.path.basename(a.style))[0]
     path = os.path.join(outdir(a, name), f"style-{label}-z{z}.png")
     if not render_style(style, z, x, y, path, a.size, a.force): sys.exit(1)
 
@@ -223,10 +230,6 @@ def cmd_refs(a, quiet=False):
     keys = a.refs.split(",") if a.refs else DEFAULT_REFS
     got = {}
     for k in keys:
-        if k == "liberty":
-            p = os.path.join(d, f"ref-liberty-z{z}.png")
-            if render_style(LIBERTY, z, x, y, p, a.size): got[k] = p
-            continue
         if k not in REFS: print(f"unknown ref {k}", file=sys.stderr); continue
         p = os.path.join(d, f"ref-{k}-z{z}.png")
         try:
@@ -248,11 +251,11 @@ def cmd_compare(a):
         p = os.path.join(d, f"style-{label}-z{z}.png")
         if render_style(style, z, x, y, p, a.size, a.force): panels.append((f"STYLE: {label}", p))
         else: print(f"WARN: style {s} failed; omitted (use --force to render anyway)", file=sys.stderr)
-    refs = a.refs.split(",") if a.refs else DEFAULT_REFS + ["liberty"]
+    refs = a.refs.split(",") if a.refs else DEFAULT_REFS
     a.refs = ",".join(refs)
     got = cmd_refs(a)
     for k in refs:
-        if k in got: panels.append((("Liberty (OFM)" if k == "liberty" else REFS[k][0]), got[k]))
+        if k in got: panels.append((REFS[k][0], got[k]))
     if not panels: die("nothing to compare")
     cols = a.cols or min(len(panels), 3 if len(panels) > 4 else 2 if len(panels) == 4 else len(panels))
     rows = math.ceil(len(panels) / cols)
@@ -278,16 +281,16 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("presets", help="list presets")
     p = sub.add_parser("vector", help="summarise a vector tile (+ optional GeoJSON)"); add_tile_args(p)
-    p.add_argument("--source", default=OFM_TILEJSON, help="TileJSON URL or {z}/{x}/{y} template")
+    p.add_argument("--source", default=PLANET, help="TileJSON URL or {z}/{x}/{y} template (.mlt or .mvt)")
     p.add_argument("--layers", help="comma-separated source-layers to keep")
     p.add_argument("--json", action="store_true", help="print JSON instead of text"); p.add_argument("--geojson", action="store_true", help="export lon/lat GeoJSON")
-    p = sub.add_parser("render", help="render a style (URL, JSON file, or 'liberty') to PNG"); add_tile_args(p)
+    p = sub.add_parser("render", help="render a style (URL or JSON file) to PNG"); add_tile_args(p)
     p.add_argument("--style", required=True); p.add_argument("--name"); p.add_argument("--size", type=int, default=512); p.add_argument("--force", action="store_true", help="screenshot even if errors occurred")
     p = sub.add_parser("refs", help="fetch reference rasters"); add_tile_args(p)
-    p.add_argument("--refs", help="comma list from: " + ",".join(REFS) + ",liberty (default osm,opentopomap,esri)"); p.add_argument("--size", type=int, default=512)
+    p.add_argument("--refs", help="comma list from: " + ",".join(REFS) + " (default osm,opentopomap,esri)"); p.add_argument("--size", type=int, default=512)
     p = sub.add_parser("compare", help="styles + references -> one labelled PNG"); add_tile_args(p)
     p.add_argument("--style", action="append", help="style URL/JSON file; repeatable")
-    p.add_argument("--refs", help="default osm,opentopomap,esri,liberty"); p.add_argument("--size", type=int, default=512)
+    p.add_argument("--refs", help="default osm,opentopomap,esri"); p.add_argument("--size", type=int, default=512)
     p.add_argument("--cols", type=int); p.add_argument("--force", action="store_true")
     a = ap.parse_args()
     if a.cmd == "presets":

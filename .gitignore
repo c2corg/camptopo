@@ -4,8 +4,10 @@ __pycache__/
 .venv/
 
 # regenerable output
-camptopo-demo/screenshots/
 camptopo-tools/out/
 
 # private notes (cost study, session handover)
 local/
+_site/
+.tilecache/
+tests/screenshots/

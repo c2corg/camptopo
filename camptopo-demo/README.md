@@ -1,30 +1,48 @@
 # camptopo-demo
 
-Static MapLibre GL 6 app: plain ES modules and an import map, **no bundler, no TypeScript, no build step**. It loads the `base` style from [`../camptopo-styles/base/dist`](../camptopo-styles/base), so serve the **repo root**.
+Static MapLibre GL JS 6 app: plain ES modules and an import map, **no bundler, no TypeScript, no build step**. It is
+published on GitHub Pages: <https://c2corg.github.io/camptopo/>.
 
 ## Run
+
+From the repository root:
+
+```sh
+npm run setup      # npm ci in camptopo-styles/base and camptopo-demo
+npm start          # assembles _site/ and serves it on http://localhost:5180/camptopo/
 ```
-npm install     # maplibre-gl, maplibre-contour (+ playwright for the checks)
-npm start       # python3 -m http.server 5180 --directory ..
-```
-Open http://localhost:5180/camptopo-demo/#13/45.88/6.89 (hash = zoom/lat/lng). Any static server works as long as it serves the repo root with `.mjs` as `text/javascript`.
+
+The page runs from the assembled `_site/` ([`scripts/build-site.mjs`](../scripts/build-site.mjs)), which puts the style,
+sprite, glyphs and libraries next to it: the same layout locally and on GitHub Pages. After a change here, run
+`npm run site` and reload.
+
+The URL carries what one sees, so a link reproduces it: `?relief=shadows|slopes|both|none`, `contours=0`, `terrain=1`,
+`overlays=hiking,mtb,bicycle,ski`, `lang=fr|en|de|it|es`, and the hash `#zoom/lat/lng[/bearing/pitch]`.
 
 ## Files
+
 | Path | Role |
 |---|---|
-| `index.html` | UI markup + import map (`maplibre-gl`, `maplibre-contour` → `node_modules`) |
-| `config.js` | **Single config**: `TILE_URL`, `STYLE_URL`, DEM, IGN slope URL, reference views |
-| `style.js` | Fetches the style, injects `TILE_URL`, resolves sprite URLs against the style URL, applies the language |
-| `language.js` | `text-field` rewriting → `coalesce(name:<lang>, name)`; runtime `setMapLanguage` (no reload) |
-| `relief.js` | DemSource (shared protocol), hillshade (igor), IGN slopes, contours, 3D terrain; `applyAppLayers` is idempotent, called on `style.load` |
-| `interact.js` | Invisible hit circles, hover feature-state, popup (name/ele/type/OSM link) |
-| `main.js`, `style.css` | Map setup (incl. `setWorkerUrl`, required by MapLibre 6) and controls |
-| `scripts/verify.mjs`, `scripts/interact-test.mjs` | Playwright checks |
+| `index.html`, `style.css` | Markup, import map (`./vendor/…`), panel (bottom sheet on phones) |
+| `config.js` | **Single configuration**: `TILE_BASE` (the tile server, or a cache in front of it), style, DEM, IGN slopes, languages, overlays, reference views |
+| `main.js` | Map setup (including `setWorkerUrl`, required by MapLibre 6), controls, URL state |
+| `style.js` | Fetches the style, resolves sprite and glyph URLs, sets the tile server and the language |
+| `language.js` | Label language (`name:<lang>`), at load or on a live map |
+| `relief.js` | One DEM source for hillshade, 3D and contours ([maplibre-contour](https://github.com/onthegomap/maplibre-contour)), IGN slopes, route overlay groups; idempotent, run on `style.load` |
+| `interact.js` | Invisible hit layers, hover ring, popup (name, elevation, difficulty, OpenStreetMap link) |
+| `legend.js` | Legend, drawn from the style's sprite |
 
-## Checks
-With `npm start` running and Chromium installed (`npx playwright install chromium`):
+`interact.js` exports `setupInteractions(map, getLang, isC2cMarkerAt)`: an app passes `isC2cMarkerAt` so that its own
+markers win over the map's points.
+
+## Test
+
+```sh
+npm ci && npx playwright install chromium    # once, at the repository root
+npm test                                     # assembles _site/ and checks it in headless Chromium
 ```
-npm run verify          # 8 reference views: idle time, tile count, console errors, 4xx/5xx; screenshots/*.png
-npm run test:interact   # relief, language, 3D terrain, popup
-```
-Notes: `setMapLanguage` skips layers whose id starts with `c2c-` or `contour`; the OFM tile URL is read from its TileJSON, never the dated path. `screenshots/` is gitignored output. OFM tile and sprite requests made from scripts (not browsers) need a User-Agent.
+
+[`tests/site-test.mjs`](../tests/site-test.mjs) covers the reference views, popups, controls, URL state, a phone
+viewport and the published style used from another origin, and fails on any console error, failed request or missing
+image. It caches third-party tiles in `.tilecache/` so that the tile servers see each tile once; delete it to test
+against fresh data.

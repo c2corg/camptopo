@@ -1,5 +1,9 @@
 # OSM / OpenFreeMap tile data inventory for mountain use
 
+> **Historical.** camptopo no longer uses OpenFreeMap: it uses cartes.app's tiles
+> ([what they contain](./cartes-dot-app-data-inventory.md)). Kept for the analysis of the OSM data itself, and in case
+> OpenMapTiles tiles are considered again. "Our overlay" below is the former [Phase B](./phases/PHASE-B.md) plan.
+
 Which data is in the OpenFreeMap tiles, which matters for a mountain site (ski touring, climbing, hiking, mountain biking), and what is **missing and should go into our own Planetiler overlay**.
 Context: [GOALS.md](./GOALS.md), [ARCHITECTURE.md](./ARCHITECTURE.md). The overlay proposed in §10 is [Phase B](./phases/PHASE-B.md).
 
