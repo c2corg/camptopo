@@ -60,7 +60,8 @@ Ids are stable, kebab-case, and part of the interface: patches and apps refer to
 `upstream/cartes-outdoors.json` is `map.getStyle()` taken from cartes.app's `outdoors` map (French interface,
 2026-12-22); it was not rebuilt from their sources. The build takes the layers it names (`up(...)`) and requires every
 other one to be listed in `DROPPED`, so a new snapshot cannot silently lose or gain a layer. Take a new one in a browser
-as a person: cartes.app's `robots.txt` asks AI agents not to visit the site.
+as a person: cartes.app's `robots.txt` asks AI agents not to visit the site. Changes inside a layer we patch or replace
+are not detected: follow the procedure of [UPSTREAM-DIFF.md](../../docs/UPSTREAM-DIFF.md#staying-in-sync).
 
 Future styles (bike, winter, satellite) get their own folder under `camptopo-styles/`, generated from `base`
 ([Phase C](../../docs/phases/PHASE-C.md), [D](../../docs/phases/PHASE-D.md)).

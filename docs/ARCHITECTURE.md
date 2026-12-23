@@ -25,7 +25,8 @@ Layer stack (bottom → top), app-added layers in brackets:
 
 [`build-style.mjs`](../camptopo-styles/base/build-style.mjs) reads a snapshot of cartes.app's compiled `outdoors` style
 and writes `dist/base.json`. The layer stack is spelled out in the script, bottom to top: each layer is either taken
-from the snapshot (and patched) or written by us, and every snapshot layer left out is listed. What we change:
+from the snapshot (and patched) or written by us, and every snapshot layer left out is listed. What we change, in short
+(layer by layer, with the sync procedure: [UPSTREAM-DIFF.md](./UPSTREAM-DIFF.md)):
 
 - dropped: urban and cycling clutter (house numbers, traffic zones, cycle lane experiments, car services, 3D buildings,
   airport details) and the app's own layers (journal, wildfires, bookmarks, its relief);

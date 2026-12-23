@@ -56,7 +56,7 @@ Other sources: `h3-landcover` (z≤9), `bathymetry`, fires. Max zoom 14. What th
 
 What we took: the landcover colours and layering (forests by `leaf_type`, rock, glaciers), low-zoom land cover and
 bathymetry, roads and boundaries, peak labels, the name fallback, the glyphs. What we changed:
-[ARCHITECTURE.md](./ARCHITECTURE.md#the-style-build).
+[UPSTREAM-DIFF.md](./UPSTREAM-DIFF.md).
 
 **Not taken: the icons.** 313 SVGs in `public/icons` (custom drawings, Maki, Temaki, OSMAnd) loaded at runtime, with
 mixed licences: check each one before any reuse.
