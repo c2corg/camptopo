@@ -48,6 +48,16 @@ const SAC_COLOUR = [
   ['T5', 'T6'], C.sacT56,
   C.pathUnknown,
 ]
+/** Hüsler via ferrata scale (K1 easiest to K6 hardest; via_ferrata_scale holds the plain digit). */
+const VIA_FERRATA_COLOUR = [
+  'match', ['get', 'via_ferrata_scale'],
+  '1', '#2e7d32',
+  '2', '#9e9d24',
+  '3', '#f57f17',
+  '4', '#e64a19',
+  ['5', '6'], '#6a1b9a',
+  '#3b0d0d',
+]
 
 // ---------------------------------------------------------------- helpers ----
 const get = (k) => ['get', k]
@@ -265,13 +275,9 @@ const peak = (id, extra) => symbol(id, 'mountain', {
 })
 
 const notNamedBuilding = (...prefixes) => any(...prefixes.map((p) => ['==', ['slice', ['coalesce', get('name'), ''], 0, p.length], p]))
-// Bivouacs (tourism=wilderness_hut) are not mapped by the tiles. Those drawn as a named building still come as a
-// class-less name point: recognise the unambiguous ones by their name.
+// tourism=wilderness_hut is now mapped (class=mountain_hut, see poi-hut); this only catches huts/bivouacs still
+// untagged, drawn as a named building with no class at all: recognise the unambiguous ones by their name.
 const bivouacByName = all(not(has('class')), notNamedBuilding('Bivouac', 'Bivacco', 'Biwak', 'Refuge', 'Rifugio', 'Abri '))
-// Glacier names are class-less name points too (z14); nothing else tells them apart from other named areas
-const glacierName = all(not(has('class')), ['==', get('rank'), 6],
-  any(...['Glacier', 'glacier', 'Gletscher', 'gletscher', 'Ghiacciaio', 'Vedretta', 'Glaciar', 'Ferner', 'Vadret', 'Mer de Glace']
-    .map((w) => ['in', w, ['coalesce', get('name'), '']])))
 
 const placeLabel = (id, minzoom, filter, size, extra = {}) => symbol(id, 'place', {
   minzoom, ...(extra.maxzoom ? { maxzoom: extra.maxzoom } : {}), filter,
@@ -470,6 +476,18 @@ const layers = [
     minzoom: 14, filter: all(isLine, is('class', 'path'), is('subclass', 'steps'), notTunnel), metadata: summer,
     paint: { 'line-color': C.pathUnknown, 'line-width': zoom(14, 2, 18, 6), 'line-dasharray': [0.3, 0.3] },
   }),
+  // highway=via_ferrata ways (class=path, subclass=via_ferrata): distinct from the route-relation-based
+  // via-ferrata/via-ferrata-casing below, which come from the 'route' source-layer and may not exist for every one
+  own('path-via-ferrata-casing', 'line', 'transportation', {
+    minzoom: 10, filter: all(isLine, is('class', 'path'), is('subclass', 'via_ferrata'), notTunnel), metadata: summer,
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': '#fff', 'line-width': zoom(10, 1.6, 14, 3.4, 18, 6), 'line-opacity': 0.85 },
+  }),
+  own('path-via-ferrata', 'line', 'transportation', {
+    minzoom: 10, filter: all(isLine, is('class', 'path'), is('subclass', 'via_ferrata'), notTunnel), metadata: summer,
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': VIA_FERRATA_COLOUR, 'line-width': zoom(10, 0.9, 14, 1.8, 18, 3), 'line-dasharray': [1, 0.7] },
+  }),
 
   // ---- lifts and via ferratas
   own('aerialway-casing', 'line', 'transportation', {
@@ -524,6 +542,13 @@ const layers = [
     minzoom: 13.5, filter: all(isLine, is('subclass', 'via_ferrata'), named),
     layout: { 'symbol-placement': 'line', 'text-field': NAME, 'text-font': FONT.medium, 'text-size': 11, 'text-offset': [0, -0.8] },
     paint: halo('#3b0d0d', 1.6),
+  }),
+  // name of the highway=via_ferrata way itself (see path-via-ferrata above); the via_ferrata_scale attribute,
+  // and so its colour, only exists on the tiles from z12
+  symbol('label-path-via-ferrata', 'transportation_name', {
+    minzoom: 12, filter: all(is('class', 'path'), is('subclass', 'via_ferrata'), named, not(roadTunnelName)),
+    layout: { 'symbol-placement': 'line', 'text-field': NAME, 'text-font': FONT.medium, 'text-size': 11, 'text-offset': [0, -0.8] },
+    paint: halo(VIA_FERRATA_COLOUR, 1.6),
   }),
   symbol('label-aerialway', 'transportation_name', {
     minzoom: 12.5, filter: all(is('class', 'aerialway'), not(oneOf('subclass', 'pylon', 'goods'))),
@@ -597,11 +622,15 @@ const layers = [
     layout: { 'icon-image': 'dot', 'text-field': ['step', ['zoom'], '', 14.5, NAME], 'text-size': 10.5, 'text-anchor': 'top', 'text-offset': [0, 0.5], 'text-optional': true },
     paint: halo('#4f4038'),
   }),
-  poi('poi-climbing', 13, is('subclass', 'climbing'), { icon: 'climbing', colour: '#2c3b44', nameFrom: 14.5 }),
+  // 'crag' (outdoor climbing site) joins 'climbing' (the generic sport=climbing, often a gym)
+  poi('poi-climbing', 13, oneOf('subclass', 'climbing', 'crag'), { icon: 'climbing', colour: '#2c3b44', nameFrom: 14.5 }),
   poi('poi-viewpoint', 13.5, is('subclass', 'viewpoint'), {
     icon: ['step', ['zoom'], ['case', named, 'viewpoint', ''], 15, 'viewpoint'], colour: '#5c4033', nameFrom: 14.5, sort: 5,
   }),
-  poi('poi-water', 14, is('subclass', 'drinking_water'), { icon: 'drinking-water', colour: '#0d47a1', nameFrom: 16 }),
+  poi('poi-mountain-pass', 13, is('class', 'mountain_pass'), { icon: 'saddle', colour: C.saddle, nameFrom: 13.5 }),
+  poi('poi-mountain-rescue', 13, is('class', 'mountain_rescue'), { icon: 'hospital', colour: '#b00020', nameFrom: 14 }),
+  // drinking_water, spring and water_point (camper van/campsite refill) share one icon: pragmatic, all mountain water
+  poi('poi-water', 13, oneOf('subclass', 'drinking_water', 'spring', 'water_point'), { icon: 'drinking-water', colour: '#0d47a1', nameFrom: 16 }),
   symbol('poi-cave', 'mountain', {
     minzoom: 13, filter: is('class', 'speleo'),
     layout: { 'icon-image': 'cave', 'text-field': ['step', ['zoom'], '', 14, NAME], 'text-size': 10.5, 'text-anchor': 'top', 'text-offset': [0, 0.8], 'text-optional': true },
@@ -614,13 +643,15 @@ const layers = [
     icon: 'station', colour: '#4a3a7a', size: zoom(11, 10, 15, 12), nameFrom: 12.5,
     layout: { 'icon-size': zoom(11, 0.65, 14, 1) },
   }),
-  // the tiles do not tell a mountain shelter from a bus shelter: unnamed ones wait for z15
-  poi('poi-shelter', 14, is('subclass', 'shelter'), {
+  // class=mountain_hut now tells a mapped mountain shelter from a bus shelter (still unmapped, so still only from
+  // z14 on the tiles): unnamed ones still wait for z15
+  poi('poi-shelter', 12, all(is('class', 'mountain_hut'), is('subclass', 'shelter')), {
     icon: ['step', ['zoom'], ['case', named, 'shelter', ''], 15, 'shelter'], colour: C.hut, nameFrom: 14, sort: 1,
   }),
   poi('poi-campsite', 14, oneOf('subclass', 'camp_site', 'caravan_site'), { icon: 'campsite', colour: '#1b5e20', nameFrom: 14 }),
+  // class=glacier (minzoom varies 10-14 on the tiles themselves, by area; see the 'mz' attribute)
   symbol('label-glacier', 'poi', {
-    minzoom: 12, filter: glacierName,
+    minzoom: 10, filter: is('class', 'glacier'),
     layout: { 'text-field': NAME, 'text-font': FONT.italic, 'text-size': zoom(14, 12, 17, 16), 'text-letter-spacing': 0.14, 'text-max-width': 7 },
     paint: { ...halo('#1f6391', 1.6), 'text-halo-color': '#f4fbff' },
   }),
@@ -658,6 +689,8 @@ const layers = [
     paint: { 'text-color': '#2f5f9e' },
   }),
   up('State labels', 'label-state'),
+  placeLabel('label-mountain-range', 8, is('class', 'mountain_range'), zoom(8, 11, 12, 14),
+    { colour: '#55624f', layout: { 'text-font': FONT.italic, 'text-letter-spacing': 0.14, 'text-transform': 'uppercase' } }),
   placeLabel('label-place-town', 7, all(is('class', 'town'), ['>', ['coalesce', get('capital'), 7], 6]),
     zoom(7, 11.5, 11, 15, 15, 19), { colour: '#111', layout: { 'text-font': FONT.medium } }),
   up('City labels', 'label-place-city', { layout: { 'icon-image': '' } }),
@@ -681,9 +714,11 @@ const layers = [
     paint: halo('#6b3512', 1.8),
   }),
   symbol('poi-hut', 'poi', {
-    minzoom: 14, filter: is('subclass', 'alpine_hut'),
+    minzoom: 11, filter: oneOf('subclass', 'alpine_hut', 'wilderness_hut'),
     layout: {
-      'icon-image': 'alpine-hut', 'icon-allow-overlap': true, 'text-field': NAME, 'text-font': FONT.bold, 'text-size': zoom(14, 12.5, 17, 15),
+      // wilderness_hut (unstaffed) gets the bivouac glyph; alpine_hut (staffed refuge) its own
+      'icon-image': ['match', get('subclass'), 'wilderness_hut', 'bivouac', 'alpine-hut'], 'icon-allow-overlap': true,
+      'text-field': ['step', ['zoom'], '', 13, NAME], 'text-font': FONT.bold, 'text-size': zoom(14, 12.5, 17, 15),
       'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 1.25, 'text-justify': 'auto', 'text-max-width': 8, 'text-optional': true,
     },
     paint: halo(C.hut, 2),

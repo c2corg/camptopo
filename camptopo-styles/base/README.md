@@ -46,8 +46,8 @@ Ids are stable, kebab-case, and part of the interface: patches and apps refer to
 | `park-*`, `water-*`, `waterway*` | Protected areas, lakes and rivers |
 | `mountain-gully`, `-ridge`, `-crevasse`, `-cliff`, `-arete` | Terrain lines |
 | `road-*`, `rail*`, `bridge-*`, `pedestrian-*`, `pier*`, `aeroway`, `ferry`, `building`, `boundary-*` | Roads and the built world |
-| `track-casing`, `track`, `path-footway`, `path-casing`, `path`, `path-steps` | Trails. `path` is coloured by SAC scale in one expression |
-| `aerialway-casing`, `aerialway`, `aerialway-ticks`, `via-ferrata-casing`, `via-ferrata` | Lifts and via ferratas |
+| `track-casing`, `track`, `path-footway`, `path-casing`, `path`, `path-steps`, `path-via-ferrata[-casing]` | Trails. `path` is coloured by SAC scale, `path-via-ferrata` by via_ferrata_scale, each in one expression |
+| `aerialway-casing`, `aerialway`, `aerialway-ticks`, `via-ferrata-casing`, `via-ferrata` | Lifts and via ferratas from route relations (see also `path-via-ferrata*` above, from the way itself) |
 | `route-{hiking,mtb,bicycle}[-casing\|-label]`, `route-ski-*` | Route overlays (hidden) |
 | `label-*` | Text labels |
 | `poi-*`, `guidepost` | Points of interest; `poi-hut` and `poi-bivouac` are on top of everything |
