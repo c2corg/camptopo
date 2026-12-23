@@ -32,6 +32,8 @@ const C = {
   hut: '#8e1d12',
   poi: '#4a3f36',
   halo: '#ffffff',
+  // via ferrata default (no via_ferrata_scale): a distinctive pink/salmon, as on Tracestrack Topo
+  viaFerrata: '#d6336c',
   // SAC hiking scale, a convention of its own (close to Swiss signage: yellow, red, blue)
   pathUnknown: '#6a3a26',
   sacT1: '#a86400',
@@ -48,7 +50,8 @@ const SAC_COLOUR = [
   ['T5', 'T6'], C.sacT56,
   C.pathUnknown,
 ]
-/** Hüsler via ferrata scale (K1 easiest to K6 hardest; via_ferrata_scale holds the plain digit). */
+/** Hüsler via ferrata scale (K1 easiest to K6 hardest; via_ferrata_scale holds the plain digit); defaults to the
+ * dash-dot pink/salmon pattern's colour (`C.viaFerrata`) when the way carries no grading. */
 const VIA_FERRATA_COLOUR = [
   'match', ['get', 'via_ferrata_scale'],
   '1', '#2e7d32',
@@ -56,7 +59,7 @@ const VIA_FERRATA_COLOUR = [
   '3', '#f57f17',
   '4', '#e64a19',
   ['5', '6'], '#6a1b9a',
-  '#3b0d0d',
+  C.viaFerrata,
 ]
 
 // ---------------------------------------------------------------- helpers ----
@@ -477,16 +480,19 @@ const layers = [
     paint: { 'line-color': C.pathUnknown, 'line-width': zoom(14, 2, 18, 6), 'line-dasharray': [0.3, 0.3] },
   }),
   // highway=via_ferrata ways (class=path, subclass=via_ferrata): distinct from the route-relation-based
-  // via-ferrata/via-ferrata-casing below, which come from the 'route' source-layer and may not exist for every one
+  // via-ferrata/via-ferrata-casing below, which come from the 'route' source-layer and may not exist for every one.
+  // Same minzoom/source-layer as the hiking 'trail' (path/path-casing above): a via ferrata is a kind of path.
   own('path-via-ferrata-casing', 'line', 'transportation', {
-    minzoom: 10, filter: all(isLine, is('class', 'path'), is('subclass', 'via_ferrata'), notTunnel), metadata: summer,
+    minzoom: 12, filter: all(isLine, is('class', 'path'), is('subclass', 'via_ferrata'), notTunnel), metadata: summer,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#fff', 'line-width': zoom(10, 1.6, 14, 3.4, 18, 6), 'line-opacity': 0.85 },
+    paint: { 'line-color': '#fff', 'line-width': zoom(12, 1.8, 14, 3.4, 18, 6), 'line-opacity': 0.85 },
   }),
+  // dash-dot pattern (dash, gap, dot, gap), as Tracestrack Topo draws via ferratas: distinct from the plain dashes
+  // of a regular trail at a glance, whatever the via_ferrata_scale colour (or its pink/salmon default, C.viaFerrata)
   own('path-via-ferrata', 'line', 'transportation', {
-    minzoom: 10, filter: all(isLine, is('class', 'path'), is('subclass', 'via_ferrata'), notTunnel), metadata: summer,
+    minzoom: 12, filter: all(isLine, is('class', 'path'), is('subclass', 'via_ferrata'), notTunnel), metadata: summer,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': VIA_FERRATA_COLOUR, 'line-width': zoom(10, 0.9, 14, 1.8, 18, 3), 'line-dasharray': [1, 0.7] },
+    paint: { 'line-color': VIA_FERRATA_COLOUR, 'line-width': zoom(12, 1.1, 14, 1.8, 18, 3), 'line-dasharray': [3, 1.4, 0.6, 1.4] },
   }),
 
   // ---- lifts and via ferratas
@@ -543,12 +549,12 @@ const layers = [
     layout: { 'symbol-placement': 'line', 'text-field': NAME, 'text-font': FONT.medium, 'text-size': 11, 'text-offset': [0, -0.8] },
     paint: halo('#3b0d0d', 1.6),
   }),
-  // name of the highway=via_ferrata way itself (see path-via-ferrata above); the via_ferrata_scale attribute,
-  // and so its colour, only exists on the tiles from z12
+  // name of the highway=via_ferrata way itself (see path-via-ferrata above); the via_ferrata_scale attribute
+  // only exists on the tiles from z12. Plain black/white-halo, as Tracestrack Topo: legible over any scale colour.
   symbol('label-path-via-ferrata', 'transportation_name', {
     minzoom: 12, filter: all(is('class', 'path'), is('subclass', 'via_ferrata'), named, not(roadTunnelName)),
     layout: { 'symbol-placement': 'line', 'text-field': NAME, 'text-font': FONT.medium, 'text-size': 11, 'text-offset': [0, -0.8] },
-    paint: halo(VIA_FERRATA_COLOUR, 1.6),
+    paint: halo('#1a1a1a', 1.6),
   }),
   symbol('label-aerialway', 'transportation_name', {
     minzoom: 12.5, filter: all(is('class', 'aerialway'), not(oneOf('subclass', 'pylon', 'goods'))),
@@ -718,10 +724,11 @@ const layers = [
     layout: {
       // wilderness_hut (unstaffed) gets the bivouac glyph; alpine_hut (staffed refuge) its own
       'icon-image': ['match', get('subclass'), 'wilderness_hut', 'bivouac', 'alpine-hut'], 'icon-allow-overlap': true,
-      'text-field': ['step', ['zoom'], '', 13, NAME], 'text-font': FONT.bold, 'text-size': zoom(14, 12.5, 17, 15),
+      // regular weight (as the other outdoor POI labels, and the pre-cartes.app style): bold read as shouting here
+      'text-field': ['step', ['zoom'], '', 13, NAME], 'text-font': FONT.regular, 'text-size': zoom(14, 12.5, 17, 15),
       'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 1.25, 'text-justify': 'auto', 'text-max-width': 8, 'text-optional': true,
     },
-    paint: halo(C.hut, 2),
+    paint: halo(C.hut),
   }),
   anchor('c2c-overlays'),
 ]
