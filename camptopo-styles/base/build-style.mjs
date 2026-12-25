@@ -282,6 +282,14 @@ const notNamedBuilding = (...prefixes) => any(...prefixes.map((p) => ['==', ['sl
 // untagged, drawn as a named building with no class at all: recognise the unambiguous ones by their name.
 const bivouacByName = all(not(has('class')), notNamedBuilding('Bivouac', 'Bivacco', 'Biwak', 'Refuge', 'Rifugio', 'Abri '))
 
+// TEMPORARY(#19): the public tiles do not have the cartes/serveur#172 schema yet. These two rules accept the former one.
+// REMOVE both constants and their uses once the new tiles are served (and any cache in front of them renewed).
+const OLD_TILES_glacierName = all(not(has('class')), ['==', get('rank'), 6],
+  any(...['Glacier', 'glacier', 'Gletscher', 'gletscher', 'Ghiacciaio', 'Vedretta', 'Glaciar', 'Ferner', 'Vadret', 'Mer de Glace']
+    .map((w) => ['in', w, ['coalesce', get('name'), '']])))
+// (today's shelters are class=amenity, mountain and bus shelters alike)
+const OLD_TILES_shelter = is('class', 'amenity')
+
 const placeLabel = (id, minzoom, filter, size, extra = {}) => symbol(id, 'place', {
   minzoom, ...(extra.maxzoom ? { maxzoom: extra.maxzoom } : {}), filter,
   layout: {
@@ -651,13 +659,13 @@ const layers = [
   }),
   // class=mountain_hut now tells a mapped mountain shelter from a bus shelter (still unmapped, so still only from
   // z14 on the tiles): unnamed ones still wait for z15
-  poi('poi-shelter', 12, all(is('class', 'mountain_hut'), is('subclass', 'shelter')), {
+  poi('poi-shelter', 12, all(any(is('class', 'mountain_hut'), OLD_TILES_shelter /* TEMPORARY(#19) */), is('subclass', 'shelter')), {
     icon: ['step', ['zoom'], ['case', named, 'shelter', ''], 15, 'shelter'], colour: C.hut, nameFrom: 14, sort: 1,
   }),
   poi('poi-campsite', 14, oneOf('subclass', 'camp_site', 'caravan_site'), { icon: 'campsite', colour: '#1b5e20', nameFrom: 14 }),
   // class=glacier (minzoom varies 10-14 on the tiles themselves, by area; see the 'mz' attribute)
   symbol('label-glacier', 'poi', {
-    minzoom: 10, filter: is('class', 'glacier'),
+    minzoom: 10, filter: any(is('class', 'glacier'), OLD_TILES_glacierName /* TEMPORARY(#19) */),
     layout: { 'text-field': NAME, 'text-font': FONT.italic, 'text-size': zoom(14, 12, 17, 16), 'text-letter-spacing': 0.14, 'text-max-width': 7 },
     paint: { ...halo('#1f6391', 1.6), 'text-halo-color': '#f4fbff' },
   }),

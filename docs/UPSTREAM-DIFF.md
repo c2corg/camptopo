@@ -129,8 +129,8 @@ huts from z11, `poi-shelter` (`class=mountain_hut`), springs and water points in
 On 2026-12-23 the public tiles did **not** have this data: none of it in 20 fresh tiles (z8 to z14, Mont-Blanc, Écrins,
 Sella, Val d'Isère), and the published planet file dated from 2026-12-18. Until they do:
 
-- glacier names are **not shown**: they are still class-less points, which the style no longer recognises;
-- mountain shelters are **not shown**, for the same kind of reason;
+- glacier names and shelters are shown through **temporary rules for the former schema** (`OLD_TILES_*` in the script,
+  marked `TEMPORARY(#19)`): remove them once the new tiles are served;
 - huts still start at z14; the other new layers are empty.
 
 To check: `./camptopo vector --lat 45.90 --lon 6.93 --zoom 14 --layers poi` in [camptopo-tools](../camptopo-tools)
