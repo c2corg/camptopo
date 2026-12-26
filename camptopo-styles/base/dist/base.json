@@ -15779,7 +15779,7 @@
    "type": "symbol",
    "source": "planet",
    "source-layer": "mountain",
-   "minzoom": 12,
+   "minzoom": 11,
    "filter": [
     "all",
     [
@@ -15836,7 +15836,7 @@
       "saddle",
       ""
      ],
-     14,
+     13,
      "saddle"
     ],
     "text-field": [
@@ -16037,7 +16037,7 @@
       ],
       ""
      ],
-     14,
+     13,
      [
       "format",
       [
@@ -16259,9 +16259,9 @@
      [
       "zoom"
      ],
-     12,
+     11,
      6,
-     14,
+     13,
      2
     ],
     "text-optional": true
