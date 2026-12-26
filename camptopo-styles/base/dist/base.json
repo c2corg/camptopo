@@ -16328,7 +16328,7 @@
     ]
    ],
    "minzoom": 10,
-   "maxzoom": 12,
+   "maxzoom": 11,
    "layout": {
     "text-font": [
      "RobotoMediumRegular-NotoSansRegular"
@@ -16383,7 +16383,7 @@
       ],
       ""
      ],
-     14,
+     13,
      [
       "case",
       [
@@ -16612,7 +16612,7 @@
       ],
       ""
      ],
-     14,
+     13,
      [
       "format",
       [
@@ -16818,7 +16818,7 @@
      ],
      10,
      10.5,
-     12,
+     11,
      11.5
     ],
     "text-padding": [
@@ -16830,10 +16830,8 @@
       "zoom"
      ],
      10,
-     30,
-     11,
      22,
-     12,
+     11,
      10
     ],
     "text-anchor": "top",
@@ -16884,7 +16882,7 @@
      ]
     ]
    ],
-   "minzoom": 12,
+   "minzoom": 11,
    "layout": {
     "text-font": [
      "RobotoMediumRegular-NotoSansRegular"
@@ -16939,7 +16937,7 @@
       ],
       ""
      ],
-     14,
+     13,
      [
       "case",
       [
@@ -17168,7 +17166,7 @@
       ],
       ""
      ],
-     14,
+     13,
      [
       "format",
       [
@@ -17387,9 +17385,9 @@
      [
       "zoom"
      ],
-     12,
+     11,
      6,
-     13,
+     12,
      2
     ],
     "icon-allow-overlap": true,
