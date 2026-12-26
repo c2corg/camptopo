@@ -671,12 +671,12 @@ const layers = [
   }),
   placeLabel('label-place-village', 10, is('class', 'village'), zoom(10, 11, 14, 14), { colour: '#222' }),
   symbol('mountain-saddle', 'mountain', {
-    minzoom: 12, filter: all(is('class', 'saddle'), any(named, has('ele'))),
+    minzoom: 11, filter: all(is('class', 'saddle'), any(named, has('ele'))),
     layout: {
-      'icon-image': ['step', ['zoom'], ['case', named, 'saddle', ''], 14, 'saddle'],
-      'text-field': ['step', ['zoom'], ['case', named, nameAndEle, ''], 14, nameAndEle],
+      'icon-image': ['step', ['zoom'], ['case', named, 'saddle', ''], 13, 'saddle'],
+      'text-field': ['step', ['zoom'], ['case', named, nameAndEle, ''], 13, nameAndEle],
       'text-size': zoom(12, 10.5, 15, 12), 'text-anchor': 'top', 'text-offset': [0, 0.7], 'text-max-width': 8, 'text-line-height': 1.1,
-      'symbol-sort-key': ['-', 0, eleNumber], 'text-padding': zoom(12, 6, 14, 2), 'text-optional': true,
+      'symbol-sort-key': ['-', 0, eleNumber], 'text-padding': zoom(11, 6, 13, 2), 'text-optional': true,
     },
     paint: halo(C.saddle, 1.5),
   }),
