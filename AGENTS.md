@@ -37,6 +37,28 @@ never reference it from versioned files.
    reference views.
 3. Tick the item in the master issue / phase document.
 
+## Before/after link for a style change
+
+For a pull request that changes what the map shows, give a link on
+[map-vector-tile-compare](https://c2corg.github.io/map-vector-tile-compare/): same tiles on both sides, the style before
+and after. The data is on the orphan branch `compare-data` (Chamonix tiles, one folder per change).
+
+1. Build the style on the base branch and on yours, keep both `dist/base.json`.
+2. In both copies, make `sprite` and `glyphs` absolute:
+   `https://c2corg.github.io/camptopo/style/sprites/camptopo` and
+   `https://c2corg.github.io/camptopo/fonts/{fontstack}/{range}.pbf`. This serves the published sprite and glyphs: a
+   change to those needs its own copy on the branch.
+3. Commit them as `<change>/before.json` and `<change>/after.json` on `compare-data` (work in a separate worktree:
+   `git worktree add <dir> compare-data`; never merge it into `main`), with the before/after screenshots.
+4. Give this link, with `<change>` replaced, and open it to check that both sides draw:
+
+   ```text
+   https://c2corg.github.io/map-vector-tile-compare/#map=11.27/45.92511/6.88754&mode=swipe&a=https://raw.githubusercontent.com/c2corg/camptopo/compare-data/chamonix.pmtiles&a.style=https://raw.githubusercontent.com/c2corg/camptopo/compare-data/<change>/before.json&a.replace=planet&a.label=before&b=https://raw.githubusercontent.com/c2corg/camptopo/compare-data/chamonix.pmtiles&b.style=https://raw.githubusercontent.com/c2corg/camptopo/compare-data/<change>/after.json&b.replace=planet&b.label=after&diff=b-only&hide=landcover
+   ```
+
+The viewer asks to press **Load** once for the hosts of a shared link. `a.replace=planet` puts the file in place of the
+style's `planet` source only. The file covers Chamonix (z0–14); for another area, give screenshots.
+
 ## Gotchas
 
 - Check field names against decoded tiles (`camptopo-tools/camptopo vector`): the live tiles are newer than cartes.app's
