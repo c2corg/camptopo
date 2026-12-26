@@ -266,9 +266,9 @@ const peak = (id, extra) => symbol(id, 'mountain', {
   ...extra,
   layout: {
     // the triangle sits on the summit, the label hangs below it
-    // unnamed summits only from z14
-    'icon-image': ['step', ['zoom'], ['case', named, peakIcon, ''], 14, peakIcon],
-    'text-field': ['step', ['zoom'], ['case', named, nameAndEle, ''], 14, nameAndEle], 'text-font': FONT.medium,
+    // unnamed summits only from z13
+    'icon-image': ['step', ['zoom'], ['case', named, peakIcon, ''], 13, peakIcon],
+    'text-field': ['step', ['zoom'], ['case', named, nameAndEle, ''], 13, nameAndEle], 'text-font': FONT.medium,
     'text-max-width': 8, 'text-line-height': 1.1,
     // `rank` is 1 for every feature: the higher summit is placed first
     'symbol-sort-key': ['-', 0, eleNumber],
@@ -681,15 +681,15 @@ const layers = [
     paint: halo(C.saddle, 1.5),
   }),
   peak('mountain-peak-lowzoom', {
-    minzoom: 10, maxzoom: 12, filter: all(peakFilter, named, has('ele')),
+    minzoom: 10, maxzoom: 11, filter: all(peakFilter, named, has('ele')),
     // fixed anchor: a variable one would add this wide padding to the distance between summit and label
-    layout: { 'text-size': zoom(10, 10.5, 12, 11.5), 'text-padding': zoom(10, 30, 11, 22, 12, 10), 'text-anchor': 'top', 'text-offset': [0, 0.5] },
+    layout: { 'text-size': zoom(10, 10.5, 11, 11.5), 'text-padding': zoom(10, 22, 11, 10), 'text-anchor': 'top', 'text-offset': [0, 0.5] },
   }),
   peak('mountain-peak', {
-    minzoom: 12,
-    // from z12 the summit triangle stays even next to a hut icon, its label moving aside
+    minzoom: 11,
+    // from z11 the summit triangle stays even next to a hut icon, its label moving aside
     layout: {
-      'text-size': zoom(12, 11.5, 14, 13, 17, 15), 'text-padding': zoom(12, 6, 13, 2), 'icon-allow-overlap': true,
+      'text-size': zoom(12, 11.5, 14, 13, 17, 15), 'text-padding': zoom(11, 6, 12, 2), 'icon-allow-overlap': true,
       // below the summit; above (clear of a hut badge) or beside it when that place is taken
       'text-variable-anchor-offset': ['top', [0, 0.5], 'bottom', [0, -2], 'left', [1.3, 0], 'right', [-1.3, 0]], 'text-justify': 'auto',
     },
